@@ -25,4 +25,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid #75a38c; outline-offs
 .feed h2 { font-size: 18px; }
 .success { color: #216248 !important; }
 footer { padding: 24px; text-align: center; color: #64776c; font-size: 12px; }
+input[type="number"] { width: 80px; padding: 8px; border: 1px solid #b6cabb; border-radius: 6px; font: inherit; }
+pre { max-width: 100%; overflow: auto; padding: 16px; background: white; border: 1px solid #dce4dc; border-radius: 8px; font-size: 12px; }
 @media (max-width: 540px) { main { padding: 40px 20px; } .card { padding: 22px; } .site-header { font-size: 10px; padding: 18px 20px; } }

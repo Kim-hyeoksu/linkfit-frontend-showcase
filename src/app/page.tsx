@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 const cases = [
+  { number: "00", title: "운동 기록의 로컬 편집·복원", href: "/sessions", body: "임시 ID·삭제 표시로 기록을 편집하고 새로고침으로 복원합니다. 종료 시 일괄 전송과 실패 후 재전송을 확인합니다." },
   { number: "01", title: "인증된 커뮤니티의 첫 목록 SSR", href: "/login", body: "쿠키 인증 → 서버 목록 조회 → 하이드레이션 → 탭·추가 로딩. 두 사용자로 HTML과 캐시 경계를 비교합니다." },
   { number: "02", title: "실패한 위젯만 다시 시도", href: "/async-boundary", body: "Suspense와 QueryErrorResetBoundary를 결합해 로딩·오류 처리를 화면의 데이터 로직에서 분리합니다." },
   { number: "03", title: "차트를 독립 모듈로 로딩", href: "/visualization", body: "Chart.js 등록과 브라우저 전용 줌 플러그인을 별도 컴포넌트에 두고 dynamic import로 불러옵니다." },

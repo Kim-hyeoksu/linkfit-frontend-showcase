@@ -73,6 +73,19 @@ try {
   const recovered = await fetch(`${base}/api/demo/widget`, { method: "POST", headers: { Cookie: "demo-widget-retry=ready" } });
   assert.equal(recovered.status, 200);
   console.log("PASS 위젯의 첫 실패·재시도 성공");
+
+  const sessionBody = JSON.stringify({ exercises: [{ sets: [{ reps: 10 }, { reps: 8 }] }] });
+  const failedSession = await request("/api/demo/session-sync", undefined, {
+    method: "POST", headers: { "Content-Type": "application/json", "X-Demo-Fail": "true" }, body: sessionBody,
+  });
+  assert.equal(failedSession.status, 503);
+  const savedSession = await request("/api/demo/session-sync", undefined, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: sessionBody,
+  });
+  assert.equal(savedSession.status, 200);
+  assert.deepEqual(await savedSession.json(), { id: 101, exerciseCount: 1, setCount: 2 });
+  assert((await (await request("/sessions")).text()).includes("기기에 보관한 기록"));
+  console.log("PASS 운동 기록 공개 화면·종료 API 성공·실패 분기");
   console.log("공개 예제 프로덕션 통합 검증 완료");
 } finally {
   const exited = new Promise((resolve) => app.once("exit", resolve));

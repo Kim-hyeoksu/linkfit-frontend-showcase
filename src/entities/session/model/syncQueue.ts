@@ -10,9 +10,8 @@ import type { LocalSessionData, PendingSync, SyncQueueState } from "./types";
  *
  * 해결:
  * 1. 로컬 스토리지 기반의 영속적 동기화 대기열(SyncQueue) 구축
- * 2. 상태 꼬임 및 중복 등록을 방지하기 위한 대기 세션 최대 1개 단일화 제약
- * 3. 지수 재시도(MAX_RETRY_COUNT = 3) 및 오래된 데이터(7일) 자동 청소
- * 4. 네트워크 복구 시 자동/수동 원클릭 동기화 처리
+ * 2. 원본의 최신 세션 1개 보관 정책 추출
+ * 3. 실패 횟수 기록 및 오래된 데이터(7일) 정리
  */
 
 export const SYNC_QUEUE_KEY = "linkfit_sync_queue";
@@ -45,7 +44,7 @@ export const saveSyncQueue = (
       storage.setItem(SYNC_QUEUE_KEY, JSON.stringify(queue));
     }
   } catch (error) {
-    console.error("Failed to save sync queue:", error);
+    throw error;
   }
 };
 
@@ -67,7 +66,7 @@ export const addToSyncQueue = (
     retryCount: 0,
   };
 
-  // 🛡️ 동시성 방어: 상태 불일치 방지를 위해 항상 최신 1개 세션만 대기열에 보관
+  // 원본의 최신 세션 보관 정책
   const queue: SyncQueueState = {
     pending: [newItem],
   };

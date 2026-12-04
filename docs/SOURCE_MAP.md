@@ -22,6 +22,21 @@
 
 ## 공개 예제용 신규 코드
 
+### 운동 기록 단계 추가
+
+| 공개 파일 | 원본 | 처리 |
+| --- | --- | --- |
+| `src/entities/session/model/types.ts` | `entities/session/model/localSessionStorage.ts` | 임시 ID·삭제 표시·목표값·실제값 타입 추출, 종료 시각 보관 필드 추가 |
+| `src/entities/session/model/localSessionStorage.ts` | 동일 경로 | 스토리지 주입, 완료 상태 편집 제한, 미완료 위치 계산으로 축약 |
+| `src/entities/session/model/sessionAtoms.ts` | 동일 경로 | Jotai atomWithStorage 유지, 공개용 저장 키 사용 |
+| `src/features/session-control/api/syncSession.ts` | 동일 경로 | 전송 필드·삭제 제외 유지, 로컬 데모 API 사용 |
+| `src/features/session-control/model/finishSession.ts` | `widgets/plan/model/useSessionLogic.ts`의 종료 처리 | 종료·실패 보관 순서 추출, 종료 시각 유지·대기 기록 보호 가드 추가 |
+| `src/features/session-control/ui/SessionDemo.tsx` | 위 원본 흐름 참고 | 공개용 신규 화면, 원본 UI 전체 복사 아님 |
+
+`demoSession.ts`, `/sessions`, `/api/demo/session-sync`, 새 운동 기록 테스트는 공개용 신규 코드입니다. 온라인 이벤트 연결은 원본 `shared/utils/networkMonitor.ts`의 이벤트 방식에 맞췄습니다. 큐 저장 오류를 호출자에게 전달하는 보완은 공개용으로만 적용했습니다. 자세한 차이는 [운동 기록 사례](cases/SESSION_SYNC.md)를 참고합니다.
+
+### 기존 데모 코드
+
 - `scripts/mock-backend.mjs`: 가상 사용자, 정해진 실패·페이지 응답.
 - `scripts/run-demo.mjs`: 로컬 모의 API와 Next.js 동시 실행·종료.
 - `/demo/login`, `/api/[...path]`, `/api/demo/widget`: 재현용 쿠키·프록시·첫 실패 시나리오.

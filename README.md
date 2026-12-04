@@ -11,7 +11,7 @@ Linkfit의 실제 프론트엔드 코드에서 추출한 설계 사례와 실행
 | 첫 목록 SSR과 인증 | [community/page.tsx](src/app/community/page.tsx) → [getServerSession](src/features/auth/api/getServerSession.ts) → [CommunityFeed](src/app/community/CommunityFeed.tsx) | 서버 조회 데이터를 브라우저 Query 캐시에 연결하는 방식 |
 | 선언적 비동기 처리 | [AsyncBoundary](src/shared/ui/AsyncBoundary.tsx) → [사용 예제](src/app/async-boundary/page.tsx) | 로딩·오류·재시도 경계를 위젯 단위로 분리 |
 | 시각화 모듈 분리 | [dynamic import](src/app/visualization/page.tsx) → [ExerciseHistoryChart](src/widgets/exercise/ui/ExerciseHistoryChart.tsx) | 화면과 Chart.js·브라우저 전용 줌 플러그인의 의존성 분리 |
-| 운동 기록 보존 | [syncQueue](src/entities/session/model/syncQueue.ts) → [테스트](tests/sync-queue.test.ts) | 네트워크 실패 시 큐 보관·재시도·정리 정책 |
+| 운동 기록 보존 | [로컬 저장](src/entities/session/model/localSessionStorage.ts) → [종료 동기화](src/features/session-control/model/finishSession.ts) → [큐](src/entities/session/model/syncQueue.ts) | 편집·복원·삭제 제외·종료 1회 전송·실패 재전송 |
 | WebView 상호작용 | [제스처 처리](src/widgets/plan/ui/ReorderableExerciseItem.tsx) → [브리지](src/shared/utils/webview-bridge.ts) | 드래그 후 클릭 억제와 웹·네이티브 메시지 경계 |
 
 원본 파일과 공개용 변경 범위는 [코드 출처·변경 내역](docs/SOURCE_MAP.md)에 정리했습니다.
@@ -33,6 +33,7 @@ npm run dev
 | `/login`의 예외 시나리오 | 인증 만료, 프로필 미완성, 백엔드 장애 분기 |
 | `/async-boundary` | 첫 요청 실패 → 다시 시도 → 위젯 복구 |
 | `/visualization` | 차트 열기, 모듈 로딩, 운동 기록 차트·줌 동작 |
+| `/sessions` | 로컬 운동·세트 편집, 새로고침 복원, 휴식 상태 유지, 종료 저장·실패·재전송 |
 
 데모 로그인은 누구나 선택 가능한 **가상 사용자 전용 기능**입니다. 실제 서비스의 인증 구현으로 사용하지 않습니다. 모의 백엔드도 localhost에만 바인딩합니다.
 
@@ -92,6 +93,21 @@ sequenceDiagram
 **한계** — `ssr: false`만으로 차트가 항상 클릭 시점에 다운로드된다고 보장하지 않습니다. 청크 로딩과 선행 로딩 여부는 빌드 결과·브라우저 Network로 확인해야 합니다. 이 저장소에서 번들 감소율이나 LCP 개선율은 측정하지 않았습니다.
 
 [상세 설명과 읽기 순서](docs/cases/VISUALIZATION.md)
+
+## 4. 운동 기록의 로컬 편집·복원과 종료 동기화
+
+**기존 포함 범위** — 실패한 기록의 저장·재시도 큐만 포함돼 있었습니다.
+
+**이번 추가 범위** — 원본의 임시 ID·삭제 표시 기반 편집, 미완료 운동·세트 위치 복원, Jotai `atomWithStorage`의 휴식 종료 시각·복귀 경로 보관, 삭제 항목을 제외한 종료 요청 생성을 연결했습니다. `/sessions`에서 직접 실행할 수 있습니다.
+
+- 편집 중에는 동기화 API를 호출하지 않습니다. 새로고침 후에도 기기에 저장한 값을 읽습니다.
+- 정상 종료 시 동기화 요청 1회로 운동·세트를 전달합니다. 실패 시에는 대기열에 기록을 보관합니다.
+- 온라인 이벤트 또는 재전송 버튼으로 대기 기록을 다시 보냅니다. 종료 중 중복 클릭은 한 번만 처리합니다.
+- 데모 응답은 운영 서버나 DB에 저장하지 않습니다. 화면·가상 데이터·실패 스위치·종료 조정 함수는 공개용 신규 코드입니다.
+
+**확인 방법** — 운동 시작 → 무게·횟수 편집 → 세트 완료·추가·삭제 → 휴식 시작 → 새로고침 → 값·미완료 위치·휴식 종료 시각 확인 → 실패 시뮬레이션을 켜고 종료 → 실패 옵션 해제 → 재전송. 화면의 호출 수는 이번 화면에서 보낸 동기화 API 횟수만 표시합니다.
+
+[원본 대응·검증 범위](docs/cases/SESSION_SYNC.md)
 
 ## 기존 핵심 사례
 

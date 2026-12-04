@@ -8,6 +8,7 @@ import {
   SYNC_QUEUE_KEY,
 } from "@/entities/session/model/syncQueue";
 import type { LocalSessionData } from "@/entities/session/model/types";
+import { createDemoSession } from "@/features/session-control/model/demoSession";
 
 // In-memory Storage Mock
 class MockStorage implements Storage {
@@ -27,34 +28,11 @@ describe("[Offline SyncQueue & Resilience]", () => {
     mockStorage = new MockStorage();
   });
 
-  const sampleSession: LocalSessionData = {
-    sessionId: 101,
-    title: "하체 폭격 루틴",
-    status: "IN_PROGRESS",
-    startTime: new Date().toISOString(),
-    totalTimeMs: 3600000,
-    exercises: [
-      {
-        sessionExerciseId: 1,
-        exerciseId: 10,
-        exerciseName: "스쿼트",
-        sets: [
-          {
-            id: 1,
-            setOrder: 1,
-            weight: 100,
-            reps: 10,
-            status: "COMPLETED",
-            completedAt: new Date().toISOString(),
-          },
-        ],
-      },
-    ],
-  };
+  const sampleSession: LocalSessionData = { ...createDemoSession(), sessionId: 101 };
 
   it("세션 실패 시 큐에 적재되며, 대기 항목은 동시성 꼬임 방지를 위해 항상 최신 1개만 유지된다", () => {
     addToSyncQueue(sampleSession, mockStorage);
-    addToSyncQueue({ ...sampleSession, sessionId: 102, title: "가슴 루틴" }, mockStorage);
+    addToSyncQueue({ ...sampleSession, sessionId: 102, planTitle: "가상 루틴" }, mockStorage);
 
     const queue = loadSyncQueue(mockStorage);
     expect(queue.pending.length).toBe(1);
