@@ -6,6 +6,8 @@ import { SessionDemo } from "@/features/session-control/ui/SessionDemo";
 import { loadLocalSession } from "@/entities/session/model/localSessionStorage";
 import { loadSyncQueue } from "@/entities/session/model/syncQueue";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
+
 describe("공개용 운동 기록 화면", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => { cleanup(); vi.restoreAllMocks(); });

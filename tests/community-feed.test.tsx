@@ -8,6 +8,7 @@ import { FEED_QUERY_KEYS } from "@/entities/community/api/feedConfig";
 import { api } from "@/shared/api/axios";
 
 vi.mock("@/shared/api/axios", () => ({ api: { get: vi.fn() } }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
 const clients: QueryClient[] = [];
 const page = (content: string, number = 0, last = false) => ({
   content: [{ id: number + 1, content, author: { id: 1, name: "가상 사용자" }, category: "WORKOUT", createdAt: "2026-01-01T00:00:00Z" }],

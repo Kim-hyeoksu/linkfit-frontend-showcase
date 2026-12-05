@@ -1,19 +1,10 @@
-import Link from "next/link";
 import "./globals.css";
+import localFont from "next/font/local";
+import { ShowcaseShell } from "@/shared/ui/ShowcaseShell";
 
-export const metadata = {
-  title: "Linkfit · Frontend Showcase",
-  description: "실제 서비스에서 추출한 코드와 모의 데이터로 살펴보는 프론트엔드 설계 사례",
-};
+const pretendard = localFont({ src: "../../public/fonts/PretendardVariable.ttf", display: "swap", weight: "100 900" });
+export const metadata = { title: "Linkfit · Frontend Showcase", description: "실제 Linkfit 컴포넌트와 가상 데이터로 확인하는 프론트엔드 사례" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="ko">
-      <body>
-        <header className="site-header"><Link href="/">LINKFIT / FRONTEND SHOWCASE</Link><span>모의 데이터 전용</span></header>
-        <main>{children}</main>
-        <footer>공개용 코드 발췌 · 실제 회원 및 운영 서버에 연결하지 않습니다.</footer>
-      </body>
-    </html>
-  );
+  return <html lang="ko"><body className={`${pretendard.className} flex flex-col min-h-screen`}><ShowcaseShell>{children}</ShowcaseShell></body></html>;
 }

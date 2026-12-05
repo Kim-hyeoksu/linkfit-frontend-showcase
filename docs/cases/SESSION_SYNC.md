@@ -55,3 +55,7 @@
 - `tests/sync-queue.test.ts`: 기존 큐의 성공 제거·실패 보존 정책.
 
 `npm test`, `npm run type-check`, `npm run build`, `npm run test:ssr`로 확인합니다. 이 예제에서 성능 수치를 새로 측정하지 않으며 기존 측정 근거는 포트폴리오의 블로그 링크로 연결합니다.
+
+## 원본 UI 연결
+
+`LocalExerciseCard.tsx`는 로컬 운동·세트의 임시 ID를 원본 `ExerciseCard.tsx`의 숫자 ID props에 연결합니다. 화면 스타일을 재작성하지 않고 원본 카드·헤더를 사용합니다. 입력·완료·세트 추가·삭제는 기존 공개 예제의 로컬 저장 함수로 처리합니다.

@@ -16,6 +16,12 @@ Linkfit의 실제 프론트엔드 코드에서 추출한 설계 사례와 실행
 
 원본 파일과 공개용 변경 범위는 [코드 출처·변경 내역](docs/SOURCE_MAP.md)에 정리했습니다.
 
+## 화면 구성
+
+`linkfit-web`의 `ExerciseCard.tsx`·`Header.tsx`·전역 CSS를 직접 가져와 같은 Tailwind 4.1.12와 Lucide 0.564.0으로 렌더링합니다. 카드와 헤더의 원본 className을 그대로 유지합니다. `LocalExerciseCard`는 로컬 데이터를 원본 컴포넌트의 props에 연결하며, `ReorderableExerciseItem`은 같은 카드를 드래그 목록에 배치합니다.
+
+`/sessions`와 `/gestures`의 **구현 확인 도구**를 펼치면 요청 수·복원 상태·실패 시뮬레이션·메시지를 볼 수 있습니다. 커뮤니티 헤더·탭·게시글도 원본 클래스와 배치로 구성합니다. 데이터·지원 메뉴·데모 도구는 공개용이며 원본 운영 서비스 전체를 실행하는 저장소는 아닙니다.
+
 ## 실행
 
 Node.js 20.19 이상이 필요합니다. 운영용 `.env`나 실제 로그인이 필요하지 않습니다.
@@ -33,6 +39,7 @@ npm run dev
 | `/login`의 예외 시나리오 | 인증 만료, 프로필 미완성, 백엔드 장애 분기 |
 | `/async-boundary` | 첫 요청 실패 → 다시 시도 → 위젯 복구 |
 | `/visualization` | 차트 열기, 모듈 로딩, 운동 기록 차트·줌 동작 |
+| `/gestures` | 실제 카드 순서 변경, 드래그 후 클릭 억제, 메시지·모의 네이티브 상태 확인 |
 | `/sessions` | 로컬 운동·세트 편집, 새로고침 복원, 휴식 상태 유지, 종료 저장·실패·재전송 |
 
 데모 로그인은 누구나 선택 가능한 **가상 사용자 전용 기능**입니다. 실제 서비스의 인증 구현으로 사용하지 않습니다. 모의 백엔드도 localhost에만 바인딩합니다.
@@ -109,6 +116,19 @@ sequenceDiagram
 
 [원본 대응·검증 범위](docs/cases/SESSION_SYNC.md)
 
+## 5. 웹뷰 제스처와 네이티브 수신
+
+**기존 포함 범위** — 카드의 클릭 억제 코드와 메시지 전송 유틸만 있었고, 실제 드래그 이벤트·네이티브 수신부는 연결되지 않았습니다.
+
+**이번 추가 범위** — Framer Motion의 Reorder·수동 드래그 핸들, 시작·종료 메시지, 스크롤 위치·모달 상태 메시지와 네이티브 제어 정책을 연결했습니다. `/gestures`에서 카드 순서와 메시지 흐름을 확인할 수 있습니다.
+
+- 드래그 후 400ms 동안 카드 펼침을 억제합니다.
+- 공개 예제에서는 핸들을 누를 때 시작 메시지를 보내고, 포인터 취소·창 포커스 이탈·언마운트에도 종료 메시지를 보냅니다. 원본에 그대로 있던 보완이라고 주장하지 않습니다.
+- `native/gesture-shell/GestureWebView.tsx`는 원본 앱에서 추출·축약한 ScrollView·RefreshControl·WebView 수신 예제입니다. 독립 실행 가능한 모바일 앱은 아닙니다.
+- 브라우저 패널은 네이티브 상태를 모의 표시합니다. 실제 OS 제스처 충돌 해결이나 iOS·Android 기기 검증을 의미하지 않습니다.
+
+[원본 대응·확인 순서](docs/cases/WEBVIEW_GESTURES.md) · [네이티브 적용 방법](native/gesture-shell/README.md)
+
 ## 기존 핵심 사례
 
 기존 파일은 유지했습니다. 아래 항목은 독립 코드·테스트 중심이며, 브라우저 데모를 제공하는 범위와 구분합니다.
@@ -117,9 +137,9 @@ sequenceDiagram
 | --- | --- | --- |
 | 동시 401의 갱신 요청 조정 | [axios.ts](src/shared/api/axios.ts) | [테스트](tests/token-refresh.test.ts): 5개 동시 요청에서 갱신 1회. 갱신 실패 시 대기 Promise 정리 정책은 추가 검토 과제 |
 | 좋아요 낙관적 업데이트 | [optimisticLike.ts](src/entities/community/api/optimisticLike.ts) | [테스트](tests/optimistic-update.test.ts): 상세·목록 스냅샷과 실패 복원. 서버 데이터의 무결성을 무조건 보장한다는 의미는 아님 |
-| 웹·네이티브 브리지 | [webview-bridge.ts](src/shared/utils/webview-bridge.ts) | [테스트](tests/webview-bridge.test.ts): 메시지 전송·플랫폼 분기. 실제 iOS·Android 네이티브 구현은 포함하지 않음 |
+| 웹·네이티브 브리지 | [webview-bridge.ts](src/shared/utils/webview-bridge.ts) | [테스트](tests/webview-bridge.test.ts): 메시지 전송·플랫폼 분기. 제스처 수신 예제는 native/gesture-shell에 포함. 실제 기기 검증은 별도 |
 | 오프라인 동기화 큐 | [syncQueue.ts](src/entities/session/model/syncQueue.ts) | [테스트](tests/sync-queue.test.ts): 성공 제거·실패 보관·재시도. 저장소 삭제나 모든 장애에서 데이터 유실을 방지한다는 의미는 아님 |
-| 드래그 후 클릭 억제 | [ReorderableExerciseItem](src/widgets/plan/ui/ReorderableExerciseItem.tsx) | `wasDraggedRef`로 드래그 후 클릭 구분, 브리지로 제스처 시작·종료 전달. 네이티브 스크롤 제어는 앱 셸의 책임 |
+| 드래그 후 클릭 억제 | [ReorderableExerciseItem](src/widgets/plan/ui/ReorderableExerciseItem.tsx) | `wasDraggedRef`로 드래그 후 클릭 구분, 브리지로 제스처 시작·종료 전달. 실행 데모와 네이티브 수신 예제 포함 |
 | 다단계 화면 렌더링 | [useFunnel](src/shared/hooks/useFunnel.tsx) | [테스트](tests/use-funnel.test.tsx): 선택한 단계만 렌더링. 이 훅 자체에 뒤로가기 이력 스택은 없음 |
 
 ## 검증 명령
@@ -144,6 +164,7 @@ src/features/auth/        서버 인증 흐름과 사용자별 Query Provider
 src/shared/               API·비동기 경계·브리지·공통 훅
 src/widgets/              실제 서비스에서 추출한 제스처·차트 컴포넌트
 scripts/                  가상 사용자·로컬 모의 API·실행기
+native/                  React Native 앱 셸의 제스처 수신 예제
 tests/                   단위·컴포넌트·프로덕션 HTTP 통합 테스트
 docs/                    사례별 읽기 순서·원본 대비 변경 범위
 ```

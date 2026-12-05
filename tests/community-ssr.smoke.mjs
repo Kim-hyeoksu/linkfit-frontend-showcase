@@ -86,6 +86,10 @@ try {
   assert.deepEqual(await savedSession.json(), { id: 101, exerciseCount: 1, setCount: 2 });
   assert((await (await request("/sessions")).text()).includes("기기에 보관한 기록"));
   console.log("PASS 운동 기록 공개 화면·종료 API 성공·실패 분기");
+  const gestures = await request("/gestures");
+  assert.equal(gestures.status, 200);
+  assert((await gestures.text()).includes("제스처 예제를 준비하는 중"));
+  console.log("PASS 제스처 데모 라우트·클라이언트 로딩 셸");
   console.log("공개 예제 프로덕션 통합 검증 완료");
 } finally {
   const exited = new Promise((resolve) => app.once("exit", resolve));

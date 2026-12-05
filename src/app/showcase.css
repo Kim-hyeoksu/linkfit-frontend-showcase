@@ -1,0 +1,30 @@
+/* 쇼케이스 안내 영역 */
+.showcase-info { padding: 16px; font-size: 12px; color: #64748b; }
+.showcase-info h1 { margin: 0 0 6px; font-size: 16px; font-weight: 800; }
+.showcase-info p { margin: 4px 0; }
+.showcase-content { padding: 24px 16px 100px; }
+.showcase-content h1 { font-size: 24px; font-weight: 800; margin: 12px 0; }
+.showcase-content h2 { font-size: 18px; font-weight: 700; margin: 12px 0; }
+.showcase-content .intro { color: #64748b; font-size: 14px; margin-bottom: 24px; }
+.showcase-content .eyebrow { color: #0ea5e9; font-size: 11px; }
+.showcase-content .case-grid { display: grid; gap: 16px; }
+.showcase-content .card { display: block; padding: 20px; border-radius: 16px; background: white; border: 1px solid #f1f5f9; }
+.showcase-content .card p, .note { color: #64748b; font-size: 12px; }
+.showcase-content .action { display: block; color: #0ea5e9; margin-top: 16px; font-size: 12px; }
+.showcase-content .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+.showcase-content button, .showcase-content .button, .dev-tools button { cursor: pointer; padding: 8px 14px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 13px; }
+.showcase-content button[aria-pressed=true], .showcase-content .button { color: white; background: #0ea5e9; }
+.showcase-content .feed { display: grid; gap: 16px; margin: 20px 0; }
+.dev-tools { margin: 20px 16px; border: 1px solid #e2e8f0; border-radius: 16px; background: white; font-size: 12px; overflow: hidden; }
+.dev-tools > summary { cursor: pointer; padding: 16px; font-weight: 700; }
+.dev-tools > summary > span { display: block; color: #94a3b8; font-size: 11px; padding-left: 16px; font-weight: 400; }
+.dev-tools-body, .gesture-panel { padding: 0 16px 16px; }
+.dev-tools p { margin: 12px 0; }
+.dev-tools dt { color: #94a3b8; }
+.dev-tools dd { font-weight: 700; margin-bottom: 10px; }
+.dev-tools .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.dev-tools pre { max-height: 240px; max-width: 100%; overflow: auto; font-size: 10px; padding: 12px; background: #f8fafc; }
+.note { padding: 16px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, a:focus-visible, summary:focus-visible, [role=button]:focus-visible { outline: 2px solid #0ea5e9; outline-offset: 3px; }
+.dev-tools input[type="checkbox"] { appearance: auto; -webkit-appearance: checkbox; width: 16px; height: 16px; accent-color: #0ea5e9; vertical-align: middle; }

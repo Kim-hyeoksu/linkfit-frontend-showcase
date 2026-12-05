@@ -1,25 +1,13 @@
-import React, { useRef } from "react";
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Reorder, useDragControls } from "framer-motion";
+import { ExerciseCard } from "@/entities/exercise/ui/ExerciseCard";
+import { toOriginalExercise } from "@/entities/exercise/model/toOriginalExercise";
 import type { ClientExercise } from "@/entities/exercise/model/types";
 import { postMessageToNative } from "@/shared/utils/webview-bridge";
 
-/**
- * [Synchronous Gesture Lock Engineering]
- *
- * 문제:
- * Framer Motion 등으로 카드 목록을 드래그(Reorder)할 때:
- * 1. 네이티브의 당겨서 새로고침(Pull-to-Refresh)과 웹 드래그가 충돌하여 화면이 떨림.
- * 2. 드래그가 끝나고 손가락을 떼는 순간 브라우저가 Synthetic Click Event를 발화시켜
- *    원치 않게 카드의 아코디언이 열려버리는 심각한 UX 결함 발생.
- *
- * React State(isDragging)를 쓰면 안 되는 이유:
- * React의 setState는 비동기 배치(Batch)로 동작하므로, onDragEnd 직후 상태가 false로
- * 변경되기 전 찰나의 프레임 사이에 onClick 핸들러가 먼저 실행되어 락이 뚫림.
- *
- * 해결:
- * 1. 동기식 참조 변수 wasDraggedRef.current = true 를 사용하여 0ms 지연 없이 즉시 클릭 차단.
- * 2. DRAG_START / DRAG_END 브릿지로 네이티브 뷰포트 스크롤 락 연동.
- * 3. 400ms 타이머 후 안전하게 동기 락 해제.
- */
+export const DRAG_CLICK_GUARD_MS = 400;
 
 export interface ReorderableExerciseItemProps {
   exercise: ClientExercise;
@@ -28,94 +16,86 @@ export interface ReorderableExerciseItemProps {
   onToggleSet: (exerciseId: number, setId: number) => void;
 }
 
-export const ReorderableExerciseItem: React.FC<ReorderableExerciseItemProps> = ({
-  exercise,
-  isCurrent,
-  onCardClick,
-  onToggleSet,
-}) => {
-  // 🔒 0ms 즉시 차단용 동기식 락 Ref
-  const wasDraggedRef = useRef(false);
+export function ReorderableExerciseItem({ exercise, isCurrent, onCardClick, onToggleSet }: ReorderableExerciseItemProps) {
+  const dragControls = useDragControls();
+  const [dragging, setDragging] = useState(false);
+  const wasDragged = useRef(false);
+  const nativeLocked = useRef(false);
+  const releaseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // 드래그 시작 시: 네이티브 스크롤 잠금 및 동기식 락 활성화
-  const handleDragStart = () => {
-    wasDraggedRef.current = true;
-    postMessageToNative("DRAG_START");
-  };
-
-  // 드래그 종료 시: 네이티브 스크롤 해제 및 락 유지 후 400ms 뒤 해제
-  const handleDragEnd = () => {
-    wasDraggedRef.current = true;
+  const releaseNative = useCallback(() => {
+    if (!nativeLocked.current) return;
+    nativeLocked.current = false;
     postMessageToNative("DRAG_END");
+  }, []);
 
-    // 합성 클릭 이벤트가 발화되는 타이밍을 완벽히 방어한 후 락 해제
-    setTimeout(() => {
-      wasDraggedRef.current = false;
-    }, 400);
-  };
+  const finishDrag = useCallback(() => {
+    releaseNative();
+    setDragging(false);
+    if (!wasDragged.current) return;
+    if (releaseTimer.current) clearTimeout(releaseTimer.current);
+    releaseTimer.current = setTimeout(() => {
+      wasDragged.current = false;
+      releaseTimer.current = null;
+    }, DRAG_CLICK_GUARD_MS);
+  }, [releaseNative]);
 
-  // 카드 클릭 핸들러: 동기식 락 검사
-  const handleClick = () => {
-    // 🛑 드래그 직후 발생한 클릭 이벤트는 0ms로 즉시 무시
-    if (wasDraggedRef.current) {
-      return;
-    }
-    onCardClick(exercise.sessionExerciseId);
-  };
+  useEffect(() => {
+    window.addEventListener("pointerup", finishDrag);
+    window.addEventListener("pointercancel", finishDrag);
+    window.addEventListener("blur", finishDrag);
+    return () => {
+      window.removeEventListener("pointerup", finishDrag);
+      window.removeEventListener("pointercancel", finishDrag);
+      window.removeEventListener("blur", finishDrag);
+      if (releaseTimer.current) clearTimeout(releaseTimer.current);
+      releaseNative();
+    };
+  }, [finishDrag, releaseNative]);
 
-  return (
-    <div
-      data-testid={`exercise-card-${exercise.sessionExerciseId}`}
-      onClick={handleClick}
-      className={`w-full p-4 rounded-2xl border transition-all select-none ${
-        isCurrent ? "border-emerald-500 bg-emerald-50/10" : "border-gray-200 bg-white"
-      }`}
-      style={{
-        WebkitTapHighlightColor: "transparent",
-        touchAction: "pan-y",
-      }}
-    >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="text-gray-400 cursor-grab active:cursor-grabbing">⠿</span>
-          <div>
-            <h3 className="font-semibold text-gray-900">{exercise.exerciseName}</h3>
-            <p className="text-xs text-gray-500">{exercise.bodyPart} · {exercise.sets.length}세트</p>
-          </div>
-        </div>
-        <span className="text-xs text-emerald-600 font-medium">
-          {isCurrent ? "진행 중" : "대기"}
-        </span>
-      </div>
-
-      {/* 세트 목록 */}
-      {isCurrent && (
-        <div className="mt-4 space-y-2 border-t pt-3">
-          {exercise.sets.map((set) => (
-            <div
-              key={set.id}
-              className="flex items-center justify-between text-sm py-1.5 px-2 rounded-lg bg-gray-50"
-            >
-              <span className="font-medium text-gray-600">{set.setOrder}세트</span>
-              <span className="text-gray-800">{set.weight}kg × {set.reps}회</span>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleSet(exercise.sessionExerciseId, set.id);
-                }}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold ${
-                  set.status === "COMPLETED"
-                    ? "bg-emerald-500 text-white"
-                    : "bg-gray-200 text-gray-600"
-                }`}
-              >
-                {set.status === "COMPLETED" ? "완료됨" : "완료"}
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
+  return <Reorder.Item
+    value={exercise}
+    as="li"
+    dragControls={dragControls}
+    dragListener={false}
+    onDragStart={() => {
+      if (releaseTimer.current) clearTimeout(releaseTimer.current);
+      wasDragged.current = true;
+      setDragging(true);
+    }}
+    onDragEnd={finishDrag}
+    dragPropagation={false}
+    dragTransition={{ power: 0.1, timeConstant: 100 }}
+    whileDrag={{ scale: 1.015, zIndex: 999, boxShadow: "0 8px 24px rgba(0, 0, 0, 0.1)" }}
+    className="w-full rounded-[24px]"
+    style={{ transform: "translateZ(0)", backfaceVisibility: "hidden" }}
+    data-testid={`exercise-card-${exercise.sessionExerciseId}`}
+    onPointerDownCapture={(event) => {
+      const target = event.target as Element;
+      if (event.button !== 0 || target.closest("button")?.getAttribute("aria-label") !== `${exercise.exerciseName} 순서 변경`) return;
+      if (!nativeLocked.current) {
+        nativeLocked.current = true;
+        postMessageToNative("DRAG_START");
+      }
+    }}
+  >
+    <ExerciseCard
+      exercise={toOriginalExercise(exercise)}
+      sets={toOriginalExercise(exercise).sets}
+      isCurrent={isCurrent}
+      currentExerciseId={isCurrent ? exercise.sessionExerciseId : 0}
+      currentExerciseSetId={0}
+      isDraggableMode
+      dragControls={dragControls}
+      isDragging={dragging}
+      wasDraggedRef={wasDragged}
+      onClickExercise={onCardClick}
+      onClickHistory={() => { window.location.href = "/visualization"; }}
+      onClickSetCheckBtn={(id, set) => onToggleSet(id, set.id)}
+      addSets={() => {}}
+      onUpdateSet={() => {}}
+      onDeleteSet={() => {}}
+      onDeleteExercise={() => {}}
+    />
+  </Reorder.Item>;
+}

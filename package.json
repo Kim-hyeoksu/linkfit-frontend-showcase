@@ -28,8 +28,10 @@
     "axios": "^1.7.9",
     "chart.js": "4.5.1",
     "chartjs-plugin-zoom": "2.2.0",
+    "framer-motion": "12.34.3",
     "hammerjs": "2.0.8",
     "jotai": "2.17.1",
+    "lucide-react": "0.564.0",
     "next": "16.1.6",
     "react": "19.1.0",
     "react-chartjs-2": "5.3.1",
@@ -37,13 +39,16 @@
     "uuid": "^11.1.0"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "4.1.12",
     "@testing-library/dom": "10.4.1",
     "@testing-library/react": "16.3.0",
     "@types/node": "^22.0.0",
     "@types/react": "19.1.8",
     "@types/react-dom": "19.1.6",
     "@types/uuid": "^10.0.0",
+    "autoprefixer": "10.4.21",
     "jsdom": "27.0.0",
+    "tailwindcss": "4.1.12",
     "typescript": "^5.7.3",
     "vitest": "3.2.4"
   },
