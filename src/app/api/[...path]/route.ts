@@ -3,7 +3,11 @@ import { NextRequest } from "next/server";
 async function forward(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const backend = process.env.API_SERVER_URL;
-  if (!backend || !["/api/auth/refresh", "/api/posts"].includes(pathname)) {
+  const allowed =
+    (request.method === "GET" && (pathname === "/api/users/me" || pathname === "/api/posts" || /^\/api\/posts\/[1-9]\d*(?:\/comments)?$/.test(pathname))) ||
+    (request.method === "POST" && (pathname === "/api/auth/refresh" || /^\/api\/matchings\/100[1-3]\/(?:accept|reject)$/.test(pathname))) ||
+    (request.method === "PATCH" && /^\/api\/trainers\/trainees\/50[1-3]\/matching-info$/.test(pathname));
+  if (!backend || !allowed) {
     return Response.json({ message: "공개 예제에서 제공하지 않는 API입니다." }, { status: 404 });
   }
   const headers = new Headers({ Accept: "application/json", "Content-Type": "application/json" });
@@ -14,10 +18,10 @@ async function forward(request: NextRequest) {
   try {
     const response = await fetch(new URL(pathname + request.nextUrl.search, backend), {
       method: request.method, headers,
-      body: request.method === "POST" ? "{}" : undefined,
+      body: ["POST", "PATCH"].includes(request.method) ? await request.text() : undefined,
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10_000),
     });
-    return new Response(await response.text(), { status: response.status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    return new Response(response.status === 204 ? null : await response.text(), { status: response.status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   } catch {
     return Response.json({ message: "모의 API에 연결하지 못했습니다." }, { status: 503 });
   }
@@ -25,3 +29,5 @@ async function forward(request: NextRequest) {
 
 export const GET = forward;
 export const POST = forward;
+
+export const PATCH = forward;

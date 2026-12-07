@@ -6,8 +6,8 @@
 | --- | --- | --- |
 | `src/shared/api/server.ts` | 동일 경로 | 서버 HTTP 요청·인증 헤더·캐시 정책 추출 |
 | `src/features/auth/api/getServerSession.ts` | 동일 경로 | 인증 순서 유지, User 타입만 필요한 필드로 축소 |
-| `src/app/community/page.tsx` | `src/app/(community)/community/page.tsx` | 요청별 QueryClient·하이드레이션 유지, AppShell 생략 |
-| `src/features/auth/ui/CommunitySession.tsx` | 동일 경로 | 사용자별 Provider만 남기고 Jotai·부모 캐시 동기화 생략 |
+| `src/app/community/page.tsx` | `src/app/(community)/community/page.tsx` | 요청별 QueryClient·하이드레이션 및 CommunitySession → AppShell 구성 유지 |
+| `src/features/auth/ui/CommunitySession.tsx` | 동일 경로 | 원본 사용자별 Provider·Jotai·부모 캐시 동기화·토큰 정리 유지 |
 | `src/entities/community/api/feedConfig.ts` | `src/entities/community/api/queryKeys.ts` | 페이지 크기·staleTime·키 공유, 기존 공개 예제와 충돌하지 않도록 키 구분 |
 | `src/entities/community/api/getFeed.server.ts` | `src/entities/community/api/getPosts.server.ts` | 첫 페이지 조회와 응답 검사 유지, DTO 이름 축소 |
 | `src/entities/community/api/feedQueries.ts` | `src/entities/community/api/queries.ts` | 목록 useInfiniteQuery 부분만 추출 |
@@ -55,10 +55,35 @@
 | `src/shared/ui/Header.tsx` | 동일 경로 | JSX·className·동작 유지, 설명 주석 정리 |
 | `src/app/globals.css` | 동일 경로 | 전역 스타일 유지, 별도 쇼케이스 안내 CSS import 추가 |
 | `src/features/session-control/ui/LocalExerciseCard.tsx` | 공개용 어댑터 | 임시 ID·로컬 편집을 원본 ExerciseCard props에 연결 |
-| `src/shared/ui/ShowcaseShell.tsx` | `widgets/app-shell/ui/AppShell.tsx` | 원본의 max-w-xl 앱 컨테이너 유지, 운영 인증·매칭·FAB 제외 |
+| `src/shared/ui/ShowcaseShell.tsx` | `widgets/app-shell/ui/AppShell.tsx` | 커뮤니티 외 예제의 공통 프레임. 커뮤니티는 별도의 원본 AppShell 사용 |
 | `src/shared/ui/ServiceNav.tsx` | `shared/ui/BottomNavBar.tsx` | 원본 내비게이션 JSX·클래스·아이콘 라이브러리 유지, 데모 경로와 메뉴만 교체 |
 
 원본 `PlanClient.tsx`의 헤더·목록·운동 추가 버튼 클래스와 `CommunityFeed.tsx`의 헤더·탭·게시글 클래스를 사용합니다. 폰트는 원본 `public/fonts/PretendardVariable.ttf`를 next/font/local로 로드합니다. 별도로 그린 로고와 운동 카드 CSS는 제거했습니다. 전체 운영 화면·기능이 그대로 이식됐다는 의미는 아닙니다.
+
+### ③ 상세 SSR·병렬 조회 추가
+
+| 공개 파일 | 원본 파일 | 처리 |
+| --- | --- | --- |
+| `src/app/community/[id]/page.tsx` | `src/app/(community)/community/[id]/page.tsx` | 인증·요청별 QueryClient·캐시 초기화·오류 분기 추출, 원본의 Promise.all 부분을 로더로 분리 |
+| `src/entities/community/api/getPostDetail.server.ts` | 동일 경로 | 게시글·댓글 서버 조회 및 응답 확인 유지, 공개 DTO에 맞춘 검사 추가 |
+| `src/entities/community/api/detailQueries.ts` | `src/entities/community/api/queries.ts` | 상세·댓글 useQuery만 추출, 공유 키·30초 staleTime 사용 |
+| `src/app/community/[id]/CommunityDetail.tsx` | `src/app/(community)/community/[id]/CommunityDetail.tsx`, `_components/CommentThreadItem.tsx` | 본문·댓글 조회 화면과 원본 클래스 추출. 작성·삭제·좋아요·답글 제외, 프로필 아이콘·진단 도구는 공개용 |
+
+모의 상세·댓글 API, 서버 로더·컴포넌트 테스트, HTTP 격리 검증 확장은 공개용 신규 코드입니다. 루트의 다운로드 링크는 사용자가 제공한 운영 주소이며, [공식 배지 출처](../public/badges/README.md)를 별도로 남겼습니다. README 화면은 가상 데이터로 실행한 쇼케이스 캡처입니다.
+
+### AppShell 인증 경계 복원
+
+| 공개 파일 | 원본 | 처리 |
+| --- | --- | --- |
+| `src/widgets/app-shell/ui/AppShell.tsx` | 동일 경로 | 원본 실행 코드 유지 |
+| `src/shared/ui/BottomNavBar.tsx` | 동일 경로 | 역할별 메뉴·경로·스타일 유지 |
+| `src/features/matching/ui/GlobalMatchingModal.tsx` | 동일 경로 | 원본 이벤트·모달·처리 흐름 유지, import 경로·공개 저장 키 조정 |
+| `src/widgets/floating/ActiveSessionFAB.tsx` | 동일 경로 | 원본 버튼·복귀 로직 유지, 로컬 저장·복귀 키 어댑터 사용 |
+| `src/shared/ui/ConfirmModal.tsx`, `src/shared/ui/toast` | 동일 경로 | 원본 UI·동작 유지, 설명 주석 정리 |
+| `src/entities/user/api` | 동일 경로·queries.ts | 사용자 조회와 매칭 관련 API·쿼리만 추출 |
+| `src/app/providers.tsx` | 동일 경로 | Query·Jotai·Toast 중첩 유지, 서비스 초기화·FCM 제외 |
+
+`ActiveSessionFABBoundary`, `loadSessionForShell`, 가상 매칭 API와 범위 밖 화면 안내는 공개용 신규 코드입니다. [원본과 어댑터 차이](cases/APP_SHELL.md)를 참고합니다.
 
 ### 기존 데모 코드
 

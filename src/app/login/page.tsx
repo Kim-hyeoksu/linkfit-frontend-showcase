@@ -5,6 +5,7 @@ export default function LoginPage() {
     <div className="toolbar">
       <a className="button" href="/demo/login?user=alice">사용자 A로 열기</a>
       <a className="button secondary" href="/demo/login?user=bob">사용자 B로 열기</a>
+      <a href="/demo/login?user=bob&matchingId=1001">트레이너 매칭 모달 예제</a>
       <a href="/demo/login?user=incomplete">프로필 미완성</a>
       <a href="/demo/login?user=expired">만료된 인증</a>
       <a href="/demo/login?user=outage">백엔드 장애</a>

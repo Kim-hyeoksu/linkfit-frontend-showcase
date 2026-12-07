@@ -31,6 +31,10 @@ try {
   assert.equal(missing.status, 307);
   assert.equal(new URL(missing.headers.get("location"), base).pathname, "/login");
   assert.equal(backend.requests.length, 0);
+  const missingDetail = await request("/community/100");
+  assert.equal(missingDetail.status, 307);
+  assert.equal(new URL(missingDetail.headers.get("location"), base).pathname, "/login");
+  assert.equal(backend.requests.length, 0);
   console.log("PASS 쿠키 없이 백엔드 호출하지 않고 로그인 이동");
 
   const login = await request("/demo/login?user=alice");
@@ -52,6 +56,40 @@ try {
   }
   console.log("PASS A → B → A HTML·비공개 캐시·토큰 비노출");
 
+  for (const name of ["alice", "bob", "alice"]) {
+    const before = backend.requests.length;
+    const response = await request("/community/100", name);
+    const html = await response.text();
+    const markup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+    const label = name === "alice" ? "A" : "B";
+    const other = name === "alice" ? "B" : "A";
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+    assert(markup.includes(`${label}의 가상 운동 기록 1`));
+    assert(markup.includes(`${label}의 가상 댓글 1`));
+    assert(!html.includes(`${other}의 가상 운동 기록`));
+    assert(!html.includes(`${other}의 가상 댓글`));
+    assert(!html.includes("demo-access-"));
+    assert(!html.includes("demo-refresh-"));
+    const calls = backend.requests.slice(before);
+    assert.equal(calls.filter((call) => call.path === "/api/users/me").length, 1);
+    assert.equal(calls.filter((call) => call.path === "/api/posts/100").length, 1);
+    assert.equal(calls.filter((call) => call.path === "/api/posts/100/comments").length, 1);
+  }
+  console.log("PASS 동일 상세 URL의 A → B → A 본문·댓글 SSR, 캐시 격리·토큰 비노출");
+
+  const invalidStart = backend.requests.length;
+  for (const id of ["0", "-1", "invalid", "1.5"]) assert.equal((await request(`/community/${id}`, "alice")).status, 404);
+  assert.equal(backend.requests.length, invalidStart);
+  assert.equal((await request("/community/999", "alice")).status, 404);
+  assert((await (await request("/community/100", "outage")).text()).includes("커뮤니티를 불러오지 못했습니다"));
+  for (const [name, target] of [["expired", "/login"], ["incomplete", "/onboarding"]]) {
+    const response = await request("/community/100", name);
+    assert.equal(response.status, 307);
+    assert.equal(new URL(response.headers.get("location"), base).pathname, target);
+  }
+  console.log("PASS 상세 ID 검증·404·인증·프로필·장애 분기");
+
   for (const [name, path] of [["expired", "/login"], ["incomplete", "/onboarding"]]) {
     const response = await request("/community", name);
     assert.equal(response.status, 307);
@@ -66,7 +104,29 @@ try {
   const page = await request("/api/posts?page=1&size=20", "alice", { headers: { Authorization: `Bearer ${token.accessToken}` } });
   assert.equal(page.status, 200);
   assert.equal((await page.json()).content.length, 4);
-  console.log("PASS 브라우저용 프록시의 인증 갱신·다음 페이지 조회");
+  const detailProxy = await request("/api/posts/100", "alice", { headers: { Authorization: `Bearer ${token.accessToken}` } });
+  const commentsProxy = await request("/api/posts/100/comments?page=0&size=50", "alice", { headers: { Authorization: `Bearer ${token.accessToken}` } });
+  assert.equal(detailProxy.status, 200);
+  assert.equal((await detailProxy.json()).id, 100);
+  assert.equal(commentsProxy.status, 200);
+  assert.equal((await commentsProxy.json()).totalElements, 3);
+  console.log("PASS 브라우저용 프록시의 인증 갱신·다음 페이지·상세·댓글 조회");
+
+  const trainerRefresh = await request("/api/auth/refresh", "bob", { method: "POST" });
+  const trainerToken = await trainerRefresh.json();
+  const trainerHeaders = { Authorization: `Bearer ${trainerToken.accessToken}`, "Content-Type": "application/json" };
+  const accepted = await request("/api/matchings/1001/accept", "bob", { method: "POST", headers: trainerHeaders, body: "{}" });
+  assert.equal(accepted.status, 200);
+  assert.equal((await accepted.json()).traineeId, 501);
+  const info = await request("/api/trainers/trainees/501/matching-info", "bob", { method: "PATCH", headers: trainerHeaders, body: JSON.stringify({ realName: "가상 회원", totalSessions: 30, remainingSessions: 25 }) });
+  assert.equal(info.status, 200);
+  assert.equal((await info.json()).remainingSessions, 25);
+  const rejected = await request("/api/matchings/1003/reject", "bob", { method: "POST", headers: trainerHeaders, body: "{}" });
+  assert.equal(rejected.status, 204);
+  assert.equal(await rejected.text(), "");
+  const forbidden = await request("/api/matchings/1002/accept", "alice", { method: "POST", headers: { Authorization: `Bearer ${token.accessToken}` }, body: "{}" });
+  assert.equal(forbidden.status, 403);
+  console.log("PASS AppShell 가상 매칭 수락·PATCH 본문 전달·거절 204·역할 제한");
 
   const failed = await request("/api/demo/widget", undefined, { method: "POST" });
   assert.equal(failed.status, 503);

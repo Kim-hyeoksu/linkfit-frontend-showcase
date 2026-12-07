@@ -1,0 +1,24 @@
+import { Suspense } from "react";
+import { BottomNavBar } from "@/shared/ui/BottomNavBar";
+import { ActiveSessionFAB } from "@/widgets/floating";
+import { GlobalMatchingModal } from "@/features/matching";
+import type { User } from "@/entities/user/model/types";
+
+export function AppShell({
+  children,
+  userType,
+}: {
+  children: React.ReactNode;
+  userType?: User["userType"];
+}) {
+  return (
+    <div className="flex flex-col min-h-screen relative">
+      <main className="flex-grow w-full max-w-xl mx-auto">{children}</main>
+      <ActiveSessionFAB />
+      <BottomNavBar initialUserType={userType} />
+      <Suspense fallback={null}>
+        <GlobalMatchingModal />
+      </Suspense>
+    </div>
+  );
+}

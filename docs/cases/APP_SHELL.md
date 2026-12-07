@@ -1,0 +1,49 @@
+# 원본 AppShell과 인증된 커뮤니티 경계
+
+## 실행 구조
+
+```text
+Root Providers: QueryClient → Jotai → Toast
+└─ CommunitySession key=user.id
+   └─ AppShell userType=user.userType
+      ├─ main → HydrationBoundary → 목록 또는 상세 화면
+      ├─ ActiveSessionFAB
+      ├─ BottomNavBar
+      └─ Suspense → GlobalMatchingModal
+```
+
+커뮤니티에는 ShowcaseShell의 레이아웃·ServiceNav를 중복 적용하지 않습니다. 인증 실패 시 페이지가 AppShell을 반환하지 않으므로 매칭 모달도 마운트되지 않습니다.
+
+## 원본을 유지한 코드
+
+- `CommunitySession`: 사용자별 QueryClient 생성·사용자 캐시 초기화, Jotai 동기화, 사용자 변경 시 부모 캐시·메모리 토큰 정리.
+- `AppShell`: children·FAB·역할별 내비게이션·Suspense 안의 매칭 모달 구성.
+- `BottomNavBar`: 사용자 역할별 항목과 활성 상태·원본 경로.
+- `GlobalMatchingModal`: URL·메시지 수신, 매칭 수락·거절, 회원 정보 설정 모달 연결.
+- `ConfirmModal`·Toast: 원본 UI와 동작.
+
+CommunitySession·AppShell·BottomNavBar는 원본과 import·주석을 제외한 실행 코드를 비교했습니다. 매칭 관련 쿼리·API 함수는 원본 모듈에서 필요한 함수만 추출했습니다. 사용자 타입은 예제에서 쓰는 필드만 남겼습니다.
+
+## 캐시가 필요한 이유
+
+GlobalMatchingModal의 useGetUserMe가 CommunitySession에서 초기화한 동일한 사용자 쿼리 키를 읽습니다. 따라서 서버에서 사용자 정보를 받은 후 처음 마운트할 때 브라우저의 사용자 조회 API를 반복하지 않습니다. 매칭 수락 후의 사용자 캐시 무효화·재조회는 원본의 갱신 동작입니다.
+
+## 공개 예제의 어댑터
+
+- 사용자 A는 회원, 사용자 B는 트레이너입니다. API는 localhost의 가상 데이터만 사용합니다.
+- 가상 매칭 ID는 1001~1003, 가상 회원 ID는 501~503입니다. 상태는 모의 서버 메모리에 보관하며 서버 재시작 시 초기화됩니다.
+- 매칭 처리·운동 복귀 경로의 저장 키는 쇼케이스 전용입니다.
+- 원본 FAB는 브라우저 localStorage를 초기 상태 계산에 사용합니다. 진행 중 기록이 있는 상태의 SSR 재진입에서 hydration 오류를 재현했으므로, 원본 FAB 바깥에 `ActiveSessionFABBoundary`를 두어 마운트 후 표시합니다. 엄격한 공개 저장소 로더의 오류를 원본 로더와 같은 null 결과로 바꾸는 `loadSessionForShell`도 사용합니다. 이 경계는 원본 코드에 있던 것으로 주장하지 않습니다.
+- 원본 내비게이션 경로를 유지하되 운동 경로는 `/sessions` 예제로 연결합니다. 식단·회원 관리·마이페이지는 예제 범위 밖임을 안내합니다. 회원 관리 전체를 새로 구현한 것은 아닙니다.
+- 루트 Providers의 서비스 푸시·FCM 초기화·운영 세션 동기화는 이 예제에 포함하지 않습니다.
+
+[원본 모달의 공개용 실행 화면](../images/app-shell-matching.png)
+
+## 확인 방법
+
+1. `/login`에서 사용자 A·B를 선택해 원본의 역할별 하단 메뉴를 비교합니다.
+2. 최초 목록·상세 진입의 Fetch/XHR에서 `/api/users/me` 추가 호출이 없는지 확인합니다.
+3. ‘트레이너 매칭 모달 예제’를 열어 수락 → 정보 입력 → 저장, 또는 거절을 확인합니다. 새 가상 매칭을 확인하려면 `/community?matchingId=1002` 등을 사용합니다.
+4. `/sessions`에서 운동을 시작한 뒤 커뮤니티를 열면 RUNNING 버튼이 표시됩니다. 누르면 진행 화면으로 돌아갑니다.
+
+검증: `community-session.test.tsx`, `active-session-fab.test.tsx`, 프로덕션 HTTP 통합 검증과 Chrome 실제 상호작용. 매칭 모의 API를 연결한 결과이며 운영 API·네이티브 알림 전송 검증은 아닙니다.

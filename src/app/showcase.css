@@ -28,3 +28,14 @@
 button:disabled { opacity: .45; cursor: not-allowed; }
 button:focus-visible, a:focus-visible, summary:focus-visible, [role=button]:focus-visible { outline: 2px solid #0ea5e9; outline-offset: 3px; }
 .dev-tools input[type="checkbox"] { appearance: auto; -webkit-appearance: checkbox; width: 16px; height: 16px; accent-color: #0ea5e9; vertical-align: middle; }
+
+/* 서비스 접근 링크 */
+.showcase-hero { padding: 8px 0 24px; }
+.showcase-content .showcase-hero h1 { font-size: clamp(26px, 5vw, 32px); line-height: 1.4; font-weight: 850; letter-spacing: -.04em; margin: 12px 0 16px; }
+.showcase-hero .intro { line-height: 1.8; margin-bottom: 12px; }
+.store-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 16px 0; }
+.store-badges a { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 160px; height: 52px; overflow: hidden; border: 1px solid #a6a6a6; border-radius: 8px; background: #000; }
+.store-badges img { display: block; flex-shrink: 0; width: 100%; max-width: none; height: auto; }
+.live-web-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; font-weight: 700; color: #0284c7; }
+.demo-introduction { padding: 18px 0; border-top: 1px solid #e2e8f0; margin-top: 8px; }
+.showcase-content .demo-introduction h2 { margin: 0 0 8px; font-size: 18px; }
