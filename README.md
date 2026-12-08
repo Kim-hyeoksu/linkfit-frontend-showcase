@@ -15,6 +15,7 @@
 | **운동 기록 편집·복원·종료** | [PlanClient](src/widgets/plan/ui/PlanClient.tsx) → [useSessionLogic](src/widgets/plan/model/useSessionLogic.ts) → [로컬 저장](src/entities/session/model/localSessionStorage.ts) → [동기화 API](src/features/session-control/api/syncSession.ts) | [실제 훅 테스트](tests/session-workflow.test.tsx) · [설명](docs/cases/SESSION_SYNC.md) |
 | **실패 기록 재전송** | [원본 큐](src/entities/session/model/syncQueue.ts) → [SessionInitializer](src/features/session/ui/SessionInitializer.tsx) · [SyncPromptModal](src/features/session/ui/SyncPromptModal.tsx) | [큐 테스트](tests/sync-queue.test.ts) |
 | **드래그·웹뷰 상호작용** | [PlanClient 내부 ReorderableExerciseItem](src/widgets/plan/ui/PlanClient.tsx) → [원본 ExerciseCard](src/entities/exercise/ui/ExerciseCard.tsx) → [웹뷰 브리지](src/shared/utils/webview-bridge.ts) → [네이티브 App](native/App.tsx) | [브리지 테스트](tests/webview-bridge.test.ts) · [설명](docs/cases/WEBVIEW_GESTURES.md) |
+| **iOS Live Activity 양방향 연동** | [운동 훅](src/widgets/plan/model/useSessionLogic.ts) → [RN 수신](native/App.tsx) → [Swift 모듈](native/ios/FirstProject/LiveActivityManager.swift) → [위젯](native/ios/WorkoutWidget/WorkoutWidgetLiveActivity.swift) → [웹 액션 수신](src/features/session/ui/SessionInitializer.tsx) | [래퍼 테스트](tests/live-activity.test.ts) · [설명·검증 범위](docs/cases/LIVE_ACTIVITY.md) |
 | **커뮤니티 SSR·좋아요 낙관적 업데이트** | [목록 페이지](src/app/community/page.tsx) · [상세 페이지](src/app/community/[id]/page.tsx) → [서버 조회](src/entities/community/api/getPostDetail.server.ts) → [원본 쿼리](src/entities/community/api/queries.ts) | [병렬 로더 테스트](tests/community-detail-server.test.ts) · [캐시 테스트](tests/community-detail.test.tsx) · [설명](docs/cases/COMMUNITY_SSR.md) |
 | **원본 공통 셸** | [CommunitySession](src/features/auth/ui/CommunitySession.tsx) → [AppShell](src/widgets/app-shell/ui/AppShell.tsx) → [ActiveSessionFAB](src/widgets/floating/ActiveSessionFAB.tsx) | [셸 테스트](tests/community-session.test.tsx) · [설명](docs/cases/APP_SHELL.md) |
 | **시각화 모듈 분리** | [원본 상세의 dynamic import](src/app/exercises/history/[exerciseId]/page.tsx) → [차트](src/widgets/exercise/ui/ExerciseHistoryChart.tsx) · [완료 페이지](src/app/workout/sessions/[sessionId]/complete/page.tsx) → [히트맵](src/widgets/exercise/ui/MuscleHeatmap.tsx) · [Lottie](src/shared/ui/LottiePlayer.tsx) | [설명](docs/cases/VISUALIZATION.md) |
@@ -75,3 +76,5 @@ npm run test:ssr
 가상 서버 데이터는 프로세스 메모리에 있으며 재시작 시 초기화됩니다. 실제 계정·DB·푸시 전송과 분리돼 있습니다. 커뮤니티 목록·상세는 원본 화면·쿼리를 사용하며, 게시글 작성·수정은 안내 화면입니다. 댓글 삭제 수량을 보정한 두 파일은 SOURCE_MAP에 명시했습니다. 차트·히트맵·Lottie는 원본 기록/완료 화면에 연결했습니다. 캘린더 등 서비스 전체를 이식한 것은 아닙니다. 성능 측정 자료는 포트폴리오의 각 기술 블로그 링크를 참고합니다.
 
 [스토어 배지 출처](public/badges/README.md)
+
+네이티브 코드의 SDK 검사(macOS·Xcode 필요): `npm run check:native`. 위젯 타입 검사·Swift 연결부 구문 검사만 수행하며, 실제 기기에서의 동작 확인은 [Live Activity 문서](docs/cases/LIVE_ACTIVITY.md)를 참고합니다.

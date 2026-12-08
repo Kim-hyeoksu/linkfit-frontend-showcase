@@ -75,3 +75,21 @@ describe("원본 useSessionLogic 실행", () => {
     expect(view.result.current.exercises[0].sets).toHaveLength(1);
   });
 });
+
+
+describe("원본 운동 훅의 위젯 액션", () => {
+  it("완료 액션은 현재 세트를 완료하고 휴식 중 재완료는 무시, 스킵은 휴식 종료", async () => {
+    const view = mount();
+    await act(async () => view.result.current.handleStartWorkout());
+    await waitFor(() => expect(view.result.current.isSessionStarted).toBe(true));
+    await act(async () => window.dispatchEvent(new CustomEvent("widget-action", { detail: "complete" })));
+    await waitFor(() => expect(view.result.current.isResting).toBe(true));
+    expect(loadLocalSession()?.exercises[0].sets.filter((set) => set.status === "COMPLETED")).toHaveLength(1);
+    await act(async () => window.dispatchEvent(new CustomEvent("widget-action", { detail: "complete" })));
+    expect(loadLocalSession()?.exercises[0].sets.filter((set) => set.status === "COMPLETED")).toHaveLength(1);
+    await act(async () => window.dispatchEvent(new CustomEvent("widget-action", { detail: "skip" })));
+    await waitFor(() => expect(view.result.current.isResting).toBe(false));
+    expect(view.result.current.remainingRestSeconds).toBe(0);
+    expect(mocked.sync).not.toHaveBeenCalled();
+  });
+});

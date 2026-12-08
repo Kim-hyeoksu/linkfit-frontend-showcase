@@ -30,9 +30,9 @@ const cases = [
   },
   {
     number: "05",
-    title: "웹뷰 제스처와 네이티브 수신",
+    title: "웹뷰 제스처·Live Activity 연동",
     href: "/workout/plans/101",
-    body: "실제 카드 드래그·클릭 억제와 DRAG_START·END 메시지, 네이티브 스크롤·새로고침 제어 정책을 확인합니다.",
+    body: "원본 운동 화면의 드래그와 웹·RN 메시지를 확인합니다. iOS Live Activity의 Swift·위젯 코드는 README에서 이어 읽으며 실제 표시는 기기가 필요합니다.",
   },
 ];
 

@@ -11,7 +11,8 @@
     "build": "next build --webpack",
     "start": "node scripts/run-demo.mjs start",
     "test:ssr": "node tests/community-ssr.smoke.mjs",
-    "prebuild": "node scripts/prepare-lottie.mjs"
+    "prebuild": "node scripts/prepare-lottie.mjs",
+    "check:native": "node scripts/check-native.mjs"
   },
   "keywords": [
     "fsd",
