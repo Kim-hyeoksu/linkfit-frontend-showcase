@@ -7,3 +7,5 @@ coverage
 .env*
 !.env.example
 *.tsbuildinfo
+/public/wasm/dotlottie-player.wasm
+/public/wasm/LICENSE

@@ -24,9 +24,9 @@ const cases = [
   },
   {
     number: "04",
-    title: "차트를 독립 모듈로 로딩",
+    title: "차트·히트맵·애니메이션 모듈 분리",
     href: "/visualization",
-    body: "Chart.js 등록과 브라우저 전용 줌 플러그인을 별도 컴포넌트에 두고 dynamic import로 불러옵니다.",
+    body: "원본 기록 차트와 기록 선택 후 근육 히트맵을 확인합니다. 운동 종료 시 Lottie까지 필요한 화면에서 동적으로 불러옵니다.",
   },
   {
     number: "05",

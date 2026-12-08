@@ -1,17 +1,19 @@
+import { createVisualizationSessions, getVisualizationHistory } from "./visualization-fixtures.mjs";
+
 const timestamp = "2026-01-01T00:00:00Z";
 const seedExercises = () => [
-  { id: 1, name: "스쿼트", nameEn: "Squat", bodyPart: "legs", equipment: "barbell", description: "가상 스쿼트", targetSets: 2, targetReps: 10, targetWeight: 40, targetRestSeconds: 60 },
-  { id: 2, name: "벤치 프레스", nameEn: "Bench Press", bodyPart: "chest", equipment: "barbell", description: "가상 벤치 프레스", targetSets: 2, targetReps: 10, targetWeight: 30, targetRestSeconds: 60 },
-  { id: 3, name: "랫 풀다운", nameEn: "Lat Pulldown", bodyPart: "back", equipment: "selectorized", description: "가상 랫 풀다운", targetSets: 3, targetReps: 12, targetWeight: 25, targetRestSeconds: 60 },
+  { id: 1, name: "스쿼트", nameEn: "Squat", bodyPart: "legs", equipment: "barbell", description: "가상 스쿼트", targetMuscles: { quadriceps: 70, gluteal: 30 }, targetSets: 2, targetReps: 10, targetWeight: 40, targetRestSeconds: 60 },
+  { id: 2, name: "벤치 프레스", nameEn: "Bench Press", bodyPart: "chest", equipment: "barbell", description: "가상 벤치 프레스", targetMuscles: { chest: 70, triceps: 30 }, targetSets: 2, targetReps: 10, targetWeight: 30, targetRestSeconds: 60 },
+  { id: 3, name: "랫 풀다운", nameEn: "Lat Pulldown", bodyPart: "back", equipment: "selectorized", description: "가상 랫 풀다운", targetMuscles: { "upper-back": 70, biceps: 30 }, targetSets: 3, targetReps: 12, targetWeight: 25, targetRestSeconds: 60 },
 ].map((exercise) => ({ ...exercise, category: "STRENGTH", createdAt: timestamp, isCustom: false, imagePath: "" }));
 const makePlanExercise = (exercise, index, sets) => ({
-  exerciseId: exercise.id, exerciseName: exercise.name, exerciseImagePath: "", bodyPart: exercise.bodyPart, equipment: exercise.equipment,
+  exerciseId: exercise.id, exerciseName: exercise.name, exerciseImagePath: "", bodyPart: exercise.bodyPart, equipment: exercise.equipment, targetMuscles: exercise.targetMuscles,
   orderIndex: index, targetSets: sets?.length ?? exercise.targetSets, targetReps: exercise.targetReps, targetWeight: exercise.targetWeight, targetRestSeconds: exercise.targetRestSeconds,
   sets: sets ?? Array.from({ length: exercise.targetSets }, (_, i) => ({ id: exercise.id * 100 + i, setOrder: i + 1, reps: exercise.targetReps, weight: exercise.targetWeight, restSeconds: exercise.targetRestSeconds })),
 });
 const createState = () => {
   const exercises = seedExercises();
-  return { failSessionSync: false, exercises, sessions: [], plan: { id: 101, userId: 1, programId: 10, programName: "가상 프로그램", programType: "PERSONAL", day: 1, weekNumber: 1, weekDay: 1, title: "전신 스트렝스", description: "가상 데이터로 원본 운동 기록 화면을 확인합니다.", createdAt: timestamp, exerciseCount: 2, totalVolume: 1400, exercises: exercises.slice(0, 2).map((ex, i) => makePlanExercise(ex, i)) } };
+  return { failSessionSync: false, exercises, sessions: [], archivedSessions: createVisualizationSessions(exercises), plan: { id: 101, userId: 1, programId: 10, programName: "가상 프로그램", programType: "PERSONAL", day: 1, weekNumber: 1, weekDay: 1, title: "전신 스트렝스", description: "가상 데이터로 원본 운동 기록 화면을 확인합니다.", createdAt: timestamp, exerciseCount: 2, totalVolume: 1400, exercises: exercises.slice(0, 2).map((ex, i) => makePlanExercise(ex, i)) } };
 };
 async function readBody(request) {
   let raw = "";
@@ -65,7 +67,9 @@ export function createWorkoutBackend() {
       if (exerciseMatch) {
         const exercise = state.exercises.find((ex) => ex.id === Number(exerciseMatch[1]));
         if (!exercise) return send(404, { message: "가상 운동 없음" });
-        if (exerciseMatch[2] === "history" && method === "GET") return send(200, { content: [], number: 0, size: 100, totalElements: 0, totalPages: 0, numberOfElements: 0, empty: true, first: true, last: true });
+        if (exerciseMatch[2] === "history" && method === "GET") return send(200, getVisualizationHistory([...state.sessions, ...state.archivedSessions], exercise.id, {
+          sortOrder: url.searchParams.get("sortOrder") ?? "desc", page: Math.max(0, Number(url.searchParams.get("page")) || 0), size: Math.max(1, Math.min(100, Number(url.searchParams.get("size")) || 100)),
+        }));
         if (method === "GET") return send(200, exercise);
         if (["PUT", "PATCH"].includes(method)) { Object.assign(exercise, await readBody(request)); return send(200, exercise); }
         if (method === "DELETE") { state.exercises = state.exercises.filter((ex) => ex.id !== exercise.id); return send(200, {}); }
@@ -80,7 +84,17 @@ export function createWorkoutBackend() {
         state.sessions.push(session); return send(200, session);
       }
       const sessionMatch = url.pathname.match(/^\/api\/sessions\/(\d+)$/);
-      if (sessionMatch && method === "GET") return send(state.sessions.some((s) => s.id === Number(sessionMatch[1])) ? 200 : 404, state.sessions.find((s) => s.id === Number(sessionMatch[1])) ?? {});
+      if (sessionMatch && method === "DELETE") {
+        const id = Number(sessionMatch[1]);
+        if (![...state.sessions, ...state.archivedSessions].some((session) => session.id === id)) return send(404, {});
+        state.sessions = state.sessions.filter((session) => session.id !== id);
+        state.archivedSessions = state.archivedSessions.filter((session) => session.id !== id);
+        return send(204, null);
+      }
+      if (sessionMatch && method === "GET") {
+        const session = [...state.sessions, ...state.archivedSessions].find((s) => s.id === Number(sessionMatch[1]));
+        return send(session ? 200 : 404, session ?? {});
+      }
       if (url.pathname === "/api/sessions" && method === "GET") return send(200, { content: state.sessions, last: true, number: 0 });
       return send(404, { message: "제공하지 않는 가상 운동 API" });
     } catch { return send(400, { message: "가상 운동 요청 형식 확인" }); }

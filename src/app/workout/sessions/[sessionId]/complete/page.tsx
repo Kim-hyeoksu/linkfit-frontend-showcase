@@ -10,8 +10,20 @@ import {
   useInvalidateSessions,
 } from "@/entities/session/api/queries";
 import { Clock, Dumbbell, Trash2, FileText } from "lucide-react"; // 🔒 FileText 아이콘 추가
+import dynamic from "next/dynamic";
+import { LottiePlayer } from "@/shared/ui/LottiePlayer";
 import { ConfirmModal } from "@/shared/ui/ConfirmModal";
 import { deleteSession } from "@/features/session-control/api/deleteSession";
+
+const MuscleHeatmap = dynamic(
+  () => import("@/widgets/exercise/ui/MuscleHeatmap").then((mod) => mod.MuscleHeatmap),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-48 bg-gray-50 rounded-3xl animate-pulse" />
+    ),
+  },
+);
 
 const formatDuration = (durationSeconds: number) => {
   const minutes = Math.floor(durationSeconds / 60);
@@ -292,6 +304,25 @@ export default function WorkoutCompletePage({
       </Header>
 
       <div className="px-5 pt-8 pb-10">
+        {/* 근육 히트맵 (축하 메시지가 사라진 후 또는 처음부터 표시) */}
+        {summary && Object.keys(volumeMap).length > 0 && (
+          <div
+            className={`mb-8 transition-all duration-700 ${
+              isFromSession && showCelebration
+                ? "opacity-0 translate-y-8"
+                : "opacity-100 translate-y-0"
+            }`}
+          >
+            <MuscleHeatmap
+              volumeMap={volumeMap}
+              startDate={summary.startedAt as string}
+              endDate={summary.endedAt as string}
+              direction="row"
+              isReadOnly={true}
+            />
+          </div>
+        )}
+
         {/* 운동 완료 축하 메시지 (isFromSession일 때 3초간 표시 후 사라짐) */}
         {isFromSession && (
           <div
@@ -302,7 +333,11 @@ export default function WorkoutCompletePage({
             }`}
           >
             <div className="w-[120px] h-[120px] flex items-center justify-center mb-4">
-
+              <LottiePlayer
+                url="/lottie/check-circle.json"
+                loop={true}
+                className="w-full h-full"
+              />
             </div>
 
             <h2 className="text-[26px] font-bold text-gray-900 mb-2 px-2">

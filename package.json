@@ -10,7 +10,8 @@
     "dev": "node scripts/run-demo.mjs dev",
     "build": "next build --webpack",
     "start": "node scripts/run-demo.mjs start",
-    "test:ssr": "node tests/community-ssr.smoke.mjs"
+    "test:ssr": "node tests/community-ssr.smoke.mjs",
+    "prebuild": "node scripts/prepare-lottie.mjs"
   },
   "keywords": [
     "fsd",
@@ -24,6 +25,7 @@
   "author": "Kim Hyeoksu",
   "license": "MIT",
   "dependencies": {
+    "@lottiefiles/dotlottie-react": "0.18.6",
     "@tanstack/react-query": "5.99.0",
     "axios": "^1.7.9",
     "chart.js": "4.5.1",
@@ -34,6 +36,7 @@
     "lucide-react": "0.564.0",
     "next": "16.1.6",
     "react": "19.1.0",
+    "react-body-highlighter": "2.0.5",
     "react-chartjs-2": "5.3.1",
     "react-dom": "19.1.0",
     "uuid": "^11.1.0"

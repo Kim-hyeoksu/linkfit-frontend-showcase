@@ -24,7 +24,7 @@
 - API 함수의 경로·요청·응답 처리는 유지하고, `scripts/workout-backend.mjs`가 원본 `/api/plans`, `/api/exercises`, `/api/sessions` 계약에 맞춘 가상 응답을 제공합니다. 프록시 `src/app/api/[...path]/route.ts`는 허용한 경로만 로컬 서버로 전달합니다.
 - `src/app/providers.tsx`에서 원본 SessionInitializer·SyncPromptModal을 연결합니다. FCM 초기화는 제외합니다.
 - `src/app/workout/plans/[planId]/page.tsx`는 원본 일반 운동 페이지를 사용하며, 미수록 `SimpleRecordClient`의 간편 기록 모드 분기를 제외합니다. 저장된 세션의 SSR 재진입에서 hydration 불일치를 재현해, 페이지 진입점에서 마운트 후 원본 화면을 표시합니다. 화면·세션 훅 자체는 변경하지 않습니다.
-- 완료 페이지는 원본 데이터 복원·요약·기록 UI를 사용합니다. 이번 범위에 없는 Lottie·근육 히트맵 import와 표시만 제외합니다.
+- 완료 페이지는 원본 Lottie·근육 히트맵을 포함한 전체 화면을 사용합니다. 히트맵 import만 공통 barrel에서 개별 파일 경로로 바꿨습니다.
 - `index.ts`는 수록한 기능만 export합니다. `originalTypes.ts`는 동일한 원본 타입 파일을 다시 export해 중복 타입 정의를 피합니다.
 - `ActiveSessionFABBoundary`는 기존 hydration 검증에 따라 마운트 후 원본 FAB를 표시합니다. 원본 파일을 재작성하지 않습니다.
 - 홈·서비스 접근 링크·가상 서버 설정·범위 밖 메뉴 안내는 검토 편의를 위한 코드입니다.
@@ -44,6 +44,6 @@
 
 ## 시각화 사례
 
-차트는 원본 Chart.js 구현을 기반으로 독립 실행 높이를 조정했습니다. AsyncBoundary·ErrorBoundary는 원본 로직을 유지하고 설명 주석을 정리했습니다. 가상 서버·쿠키 로그인·테스트 실행기는 운영 서버를 요구하지 않도록 구성했습니다.
+차트·운동 기록 목록/상세·운동 수정 모달·SwipeToDelete는 원본 파일 그대로 실행합니다. 기존 차트의 인라인 높이 보완과 별도 표시 버튼 예제는 제거했습니다. scripts/visualization-fixtures.mjs가 최근 12개 가상 완료 기록과 원본 운동별 이력 응답을 제공합니다. MuscleHeatmap과 애니메이션 JSON도 원본 그대로 사용합니다. LottiePlayer에는 외부 CDN 대신 설치 패키지의 로컬 WASM 경로 설정만 추가했습니다. scripts/prepare-lottie.mjs가 dev/build/start에서 WASM과 라이선스를 생성하며, 생성 파일은 Git에서 제외합니다. AsyncBoundary·ErrorBoundary는 원본 로직을 유지하고 설명 주석을 정리했습니다. 가상 서버·쿠키 로그인·테스트 실행기는 운영 서버를 요구하지 않도록 구성했습니다.
 
 원본에 없던 큐 보호·스토리지 예외 전파·재전송 중복 방지 등을 원본 기능으로 추가하지 않습니다. 테스트가 검증하는 시나리오와 모든 장애에서의 데이터 보존 보장을 구분합니다.

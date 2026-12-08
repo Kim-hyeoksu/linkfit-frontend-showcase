@@ -161,6 +161,24 @@ try {
   assert.equal(recovered.status, 200);
   console.log("PASS 위젯의 첫 실패·재시도 성공");
 
+  const visualization = await request("/visualization");
+  assert.equal(visualization.status, 307);
+  assert.equal(visualization.headers.get("location"), "/exercises/history/1");
+  assert.equal((await request("/exercises/history/1")).status, 200);
+  const seeded = await request("/api/sessions/900");
+  assert.equal(seeded.status, 200);
+  assert.equal((await seeded.json()).totalVolume, 3450);
+  const history = await (await request("/api/exercises/1/history?page=0&size=5&sortOrder=desc")).json();
+  assert.equal(history.totalElements, 12);
+  assert.equal(history.content.length, 5);
+  assert.equal(history.content[0].calculated1Rm, 87);
+  const wasm = await request("/wasm/dotlottie-player.wasm");
+  assert.equal(wasm.status, 200);
+  assert.match(wasm.headers.get("content-type"), /application\/wasm/);
+  assert.equal(WebAssembly.validate(await wasm.arrayBuffer()), true);
+  assert.equal((await request("/wasm/LICENSE")).status, 200);
+  assert((await (await request("/lottie/check-circle.json")).json()).op > 0);
+  console.log("PASS 원본 시각화 경로·가상 기록·로컬 WASM·Lottie 자산");
   const planResponse = await request("/api/plans/101");
   assert.equal(planResponse.status, 200);
   const plan = await planResponse.json();
@@ -184,6 +202,8 @@ try {
     assert.equal(response.headers.get("location"), "/workout/plans/101");
   }
   console.log("PASS 원본 운동 경로·가상 API 계약·실패/성공 응답·이전 주소 연결");
+  assert.equal((await request("/api/sessions/911", null, { method: "DELETE" })).status, 204);
+  assert.equal((await request("/api/sessions/911")).status, 404);
   console.log("공개 예제 프로덕션 통합 검증 완료");
 } finally {
   const exited = new Promise((resolve) => app.once("exit", resolve));

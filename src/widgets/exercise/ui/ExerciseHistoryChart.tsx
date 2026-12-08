@@ -225,7 +225,7 @@ export const ExerciseHistoryChart = ({
           <span>(kg)</span>
         </div>
       </div>
-      <div className="exercise-chart-canvas" style={{ height: 300, position: "relative" }}>
+      <div className="flex-1 w-full relative h-[300px] min-h-[250px]">
         <Chart
           type="bar"
           data={chartData as unknown as ChartData}
