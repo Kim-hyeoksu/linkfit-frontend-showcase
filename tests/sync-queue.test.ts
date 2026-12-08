@@ -1,71 +1,32 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import {
-  addToSyncQueue,
-  loadSyncQueue,
-  processSyncQueue,
-  cleanupOldItems,
-  removeFromSyncQueue,
-  SYNC_QUEUE_KEY,
-} from "@/entities/session/model/syncQueue";
-import type { LocalSessionData } from "@/entities/session/model/types";
-import { createDemoSession } from "@/features/session-control/model/demoSession";
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { addToSyncQueue, cleanupOldItems, clearSyncQueue, getSyncQueueStatus, processSyncQueue } from "@/entities/session/model/syncQueue";
+import type { ActiveSessionDto } from "@/entities/session/model/types";
+import { createDemoSession } from "./fixtures/session";
 
-// In-memory Storage Mock
-class MockStorage implements Storage {
-  private store: Record<string, string> = {};
-  get length() { return Object.keys(this.store).length; }
-  clear() { this.store = {}; }
-  getItem(key: string) { return this.store[key] || null; }
-  key(index: number) { return Object.keys(this.store)[index] || null; }
-  removeItem(key: string) { delete this.store[key]; }
-  setItem(key: string, value: string) { this.store[key] = value; }
-}
-
-describe("[Offline SyncQueue & Resilience]", () => {
-  let mockStorage: MockStorage;
-
-  beforeEach(() => {
-    mockStorage = new MockStorage();
+describe("원본 재전송 큐", () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => vi.restoreAllMocks());
+  it("최신 항목 하나만 유지", () => {
+    addToSyncQueue(createDemoSession());
+    addToSyncQueue({ ...createDemoSession(), planId: 202 });
+    expect(getSyncQueueStatus().pending).toBe(1);
+    expect(getSyncQueueStatus().items[0].sessionData.planId).toBe(202);
   });
-
-  const sampleSession: LocalSessionData = { ...createDemoSession(), sessionId: 101 };
-
-  it("세션 실패 시 큐에 적재되며, 대기 항목은 동시성 꼬임 방지를 위해 항상 최신 1개만 유지된다", () => {
-    addToSyncQueue(sampleSession, mockStorage);
-    addToSyncQueue({ ...sampleSession, sessionId: 102, planTitle: "가상 루틴" }, mockStorage);
-
-    const queue = loadSyncQueue(mockStorage);
-    expect(queue.pending.length).toBe(1);
-    expect(queue.pending[0].sessionData.sessionId).toBe(102);
-    expect(queue.pending[0].sessionData.status).toBe("COMPLETED");
+  it("전송 성공 제거·실패 보존 및 재시도 횟수 증가", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    addToSyncQueue(createDemoSession());
+    expect(await processSyncQueue(async () => { throw new Error("offline"); })).toEqual({ success: 0, failed: 1 });
+    expect(getSyncQueueStatus().items[0].retryCount).toBe(1);
+    expect(await processSyncQueue(async () => ({ id: 1000 }) as ActiveSessionDto)).toEqual({ success: 1, failed: 0 });
+    expect(getSyncQueueStatus().pending).toBe(0);
   });
-
-  it("동기화 함수 성공 시 큐에서 해당 세션이 안전하게 제거된다", async () => {
-    const item = addToSyncQueue(sampleSession, mockStorage);
-    expect(loadSyncQueue(mockStorage).pending.length).toBe(1);
-
-    const mockSyncFn = async (data: LocalSessionData) => {
-      return { success: true, id: data.sessionId };
-    };
-
-    const result = await processSyncQueue(mockSyncFn, mockStorage);
-    expect(result.success).toBe(1);
-    expect(result.failed).toBe(0);
-    expect(loadSyncQueue(mockStorage).pending.length).toBe(0);
-  });
-
-  it("동기화 실패 시 재시도 횟수(retryCount)가 증가하고 큐에 보존된다", async () => {
-    const item = addToSyncQueue(sampleSession, mockStorage);
-
-    const failingSyncFn = async () => {
-      throw new Error("Network Error");
-    };
-
-    const result = await processSyncQueue(failingSyncFn, mockStorage);
-    expect(result.failed).toBe(1);
-
-    const queue = loadSyncQueue(mockStorage);
-    expect(queue.pending.length).toBe(1);
-    expect(queue.pending[0].retryCount).toBe(1);
+  it("7일 경과 항목 정리 및 명시적 초기화", () => {
+    addToSyncQueue(createDemoSession());
+    const queue = JSON.parse(localStorage.getItem("sync_queue")!);
+    queue.pending[0].createdAt = new Date(Date.now() - 8 * 86400000).toISOString();
+    localStorage.setItem("sync_queue", JSON.stringify(queue));
+    cleanupOldItems(); expect(getSyncQueueStatus().pending).toBe(0);
+    addToSyncQueue(createDemoSession()); clearSyncQueue(); expect(getSyncQueueStatus().pending).toBe(0);
   });
 });

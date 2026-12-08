@@ -1,4 +1,4 @@
-// linkfit-frontend-showcase/src/shared/utils/webview-bridge.ts
+// linkfit-web/src/shared/utils/webview-bridge.ts
 
 /**
  * @name WebViewBridge
@@ -27,9 +27,7 @@ export type MobilePlatform = "ios" | "android" | "web";
 export const getMobilePlatform = (): MobilePlatform => {
   if (typeof window === "undefined") return "web";
   const userAgent =
-    typeof navigator !== "undefined"
-      ? navigator.userAgent || (navigator as any).vendor || (window as any).opera || ""
-      : "";
+    navigator.userAgent || navigator.vendor || (window as any).opera || "";
 
   if (/android/i.test(userAgent)) {
     return "android";
@@ -61,18 +59,24 @@ export interface LiveActivityUpdateParams {
   currentSet: number;
   currentReps: number;
   currentWeight: number;
-  restEndTime: number;
+  restEndTime: number; // timestamp (ms)
   isResting: boolean;
   totalTime: number;
   planTotalSets: number;
   planCompletedSets: number;
 }
 
+/**
+ * 웹 ➔ 앱 전송 프로토콜 (양방향 Request-Response 및 단방향 Command)
+ */
 export interface BridgeProtocol {
+  // [양방향 Request ➔ Response]
   PICK_IMAGE: {
     request: void;
     response: { uri: string; fileName?: string; fileBlob?: Blob };
   };
+
+  // [단방향 Command: Web ➔ Native]
   MODAL_STATE: {
     request: { isOpen: boolean };
     response: void;
@@ -131,6 +135,9 @@ export interface BridgeProtocol {
   };
 }
 
+/**
+ * 앱 ➔ 웹 푸시 이벤트 프로토콜 (Event Stream)
+ */
 export interface NativeEventProtocol {
   MATCHING_REQUEST_MODAL: { url: string };
   FCM_TOKEN: { token: string; deviceType?: string };
@@ -162,6 +169,9 @@ export class WebViewBridge {
     this.initListeners();
   }
 
+  /**
+   * 윈도우 및 도큐먼트 메시지 리스너 초기화
+   */
   private initListeners() {
     if (typeof window === "undefined" || this.isInitialized) return;
     this.isInitialized = true;
@@ -184,8 +194,9 @@ export class WebViewBridge {
           return;
         }
 
-        // 2. 레거시 하이브리드 앱 호환 매핑
+        // 2. 레거시 하이브리드 앱 호환 매핑 (requestId 없이 오는 image-selected 등)
         if (type === "image-selected" || rawData.uri) {
+          // PICK_IMAGE로 대기 중인 가장 오래된 요청 탐색
           for (const [id, pending] of this.pendingRequests.entries()) {
             if (pending.type === "PICK_IMAGE") {
               clearTimeout(pending.timer);
@@ -208,16 +219,15 @@ export class WebViewBridge {
           });
         }
       } catch {
-        // non-JSON ignore
+        // non-JSON 메시지는 무시
       }
     };
 
     window.addEventListener("message", handleMessage);
-    if (typeof document !== "undefined") {
-      document.addEventListener("message" as any, handleMessage);
-    }
+    document.addEventListener("message", handleMessage as any);
 
-    window.onReceiveImagePickerResult = (base64Data, fileName) => {
+    // 구형 네이티브 window.onReceiveImagePickerResult 콜백 호환 대응
+    window.onReceiveImagePickerResult = (base64Data, fileName, mimeType) => {
       for (const [id, pending] of this.pendingRequests.entries()) {
         if (pending.type === "PICK_IMAGE") {
           clearTimeout(pending.timer);
@@ -232,6 +242,9 @@ export class WebViewBridge {
     };
   }
 
+  /**
+   * 브릿지 사용 가능 여부 확인
+   */
   public isAvailable(): boolean {
     return (
       typeof window !== "undefined" &&
@@ -240,11 +253,15 @@ export class WebViewBridge {
     );
   }
 
+  /**
+   * [단방향 전송] 웹 ➔ 앱으로 메시지 발송 (Fire-and-forget)
+   */
   public send<K extends keyof BridgeProtocol>(
     type: K,
     data?: BridgeProtocol[K]["request"],
   ): boolean {
     if (!this.isAvailable()) {
+      console.warn(`[WebView Bridge] ❌ Native Bridge is not available (Browser mode)`);
       return false;
     }
 
@@ -256,6 +273,9 @@ export class WebViewBridge {
     return true;
   }
 
+  /**
+   * [양방향 요청] 앱으로 기능을 요청하고 Promise로 응답을 대기 (Timeout 자동 보호)
+   */
   public request<K extends keyof BridgeProtocol>(
     type: K,
     data?: BridgeProtocol[K]["request"],
@@ -274,6 +294,7 @@ export class WebViewBridge {
       const requestId = `req_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
       const platform = getMobilePlatform();
 
+      // 응답 지연 시 무한 대기를 방지하는 타임아웃 타이머
       const timer = setTimeout(() => {
         if (this.pendingRequests.has(requestId)) {
           this.pendingRequests.delete(requestId);
@@ -304,6 +325,9 @@ export class WebViewBridge {
     });
   }
 
+  /**
+   * [네이티브 이벤트 구독] 앱에서 발생하는 푸시 이벤트를 구독하고 클린업 함수를 반환합니다.
+   */
   public on<K extends keyof NativeEventProtocol>(
     type: K,
     callback: (payload: NativeEventProtocol[K]) => void,
@@ -315,6 +339,7 @@ export class WebViewBridge {
     const listeners = this.eventListeners.get(type)!;
     listeners.add(callback);
 
+    // Unsubscribe 클린업 함수 반환 (메모리 누수 원천 차단)
     return () => {
       listeners.delete(callback);
       if (listeners.size === 0) {
@@ -324,12 +349,25 @@ export class WebViewBridge {
   }
 }
 
+/**
+ * 전역 싱글톤 브릿지 인스턴스
+ */
 export const bridge = new WebViewBridge();
 
+// ============================================================================
+// 3. 기존 코드 100% 하위 호환성 유지 래퍼 유틸리티
+// ============================================================================
+
+/**
+ * @deprecated bridge.send() 사용을 권장합니다.
+ */
 export const postMessageToNative = (type: string, data?: any) => {
   return bridge.send(type as any, data);
 };
 
+/**
+ * 라이브 액티비티 / 안드로이드 포그라운드 알림 통합 유틸리티
+ */
 export const liveActivityBridge = {
   start: (params: LiveActivityStartParams) => {
     const platform = getMobilePlatform();
@@ -375,6 +413,9 @@ export const liveActivityBridge = {
   },
 };
 
+/**
+ * 안드로이드 전용 네이티브 기능 유틸리티
+ */
 export const androidBridge = {
   vibrate: (pattern: number[] = [0, 100]) => {
     return bridge.send("ANDROID_VIBRATE", { pattern });

@@ -134,22 +134,29 @@ try {
   assert.equal(recovered.status, 200);
   console.log("PASS 위젯의 첫 실패·재시도 성공");
 
-  const sessionBody = JSON.stringify({ exercises: [{ sets: [{ reps: 10 }, { reps: 8 }] }] });
-  const failedSession = await request("/api/demo/session-sync", undefined, {
-    method: "POST", headers: { "Content-Type": "application/json", "X-Demo-Fail": "true" }, body: sessionBody,
-  });
-  assert.equal(failedSession.status, 503);
-  const savedSession = await request("/api/demo/session-sync", undefined, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: sessionBody,
-  });
-  assert.equal(savedSession.status, 200);
-  assert.deepEqual(await savedSession.json(), { id: 101, exerciseCount: 1, setCount: 2 });
-  assert((await (await request("/sessions")).text()).includes("기기에 보관한 기록"));
-  console.log("PASS 운동 기록 공개 화면·종료 API 성공·실패 분기");
-  const gestures = await request("/gestures");
-  assert.equal(gestures.status, 200);
-  assert((await gestures.text()).includes("제스처 예제를 준비하는 중"));
-  console.log("PASS 제스처 데모 라우트·클라이언트 로딩 셸");
+  const planResponse = await request("/api/plans/101");
+  assert.equal(planResponse.status, 200);
+  const plan = await planResponse.json();
+  assert.equal(plan.title, "전신 스트렝스");
+  assert.equal(plan.exercises.length, 2);
+  assert.equal((await request("/api/plans/999")).status, 404);
+  assert.equal((await request("/api/plans/101", null, { method: "PUT", headers: { "Content-Type": "application/json" }, body: "invalid" })).status, 400);
+  assert.equal((await request("/api/exercises")).status, 200);
+  const sessionBody = JSON.stringify({ planId: "101", startedAt: "2026-01-01T00:00:00Z", endedAt: "2026-01-01T00:01:00Z", memo: "", exercises: [{ exerciseId: 1, tempId: "exercise1", sets: [{ tempId: "set1", reps: 10, weight: 40, status: "COMPLETED" }] }] });
+  const configure = (failSessionSync) => request("/api/showcase/controls", null, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ failSessionSync }) });
+  assert.equal((await configure(true)).status, 200);
+  assert.equal((await request("/api/sessions/sync", null, { method: "POST", headers: { "Content-Type": "application/json" }, body: sessionBody })).status, 503);
+  assert.equal((await configure(false)).status, 200);
+  const session = await request("/api/sessions/sync", null, { method: "POST", headers: { "Content-Type": "application/json" }, body: sessionBody });
+  assert.equal(session.status, 200);
+  assert.equal((await session.json()).exercises[0].sets[0].reps, 10);
+  assert.equal((await request("/workout/plans/101")).status, 200);
+  for (const alias of ["/sessions", "/gestures"]) {
+    const response = await request(alias);
+    assert.equal(response.status, 307);
+    assert.equal(response.headers.get("location"), "/workout/plans/101");
+  }
+  console.log("PASS 원본 운동 경로·가상 API 계약·실패/성공 응답·이전 주소 연결");
   console.log("공개 예제 프로덕션 통합 검증 완료");
 } finally {
   const exited = new Promise((resolve) => app.once("exit", resolve));

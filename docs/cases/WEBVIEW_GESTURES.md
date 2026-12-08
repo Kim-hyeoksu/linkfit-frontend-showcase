@@ -1,42 +1,18 @@
-# 웹뷰 제스처와 네이티브 수신
+# 원본 운동 화면의 웹뷰 제스처
 
-## 기존 포함·누락 범위
-
-브리지와 클릭 억제 소스는 있었지만 드래그 가능한 목록, 네이티브 수신부와 실행 화면은 없었습니다. 이번 단계에서 `/gestures`와 React Native 수신 예제를 추가했습니다.
+별도 제스처 데모를 두지 않고 실제 운동 화면에서 드래그를 확인합니다.
 
 ## 읽기 순서
 
-1. `src/widgets/plan/ui/ReorderableExerciseItem.tsx`: Reorder.Item·수동 핸들·클릭 억제.
-2. `src/shared/utils/webview-bridge.ts`: JSON 메시지 전송.
-3. `src/shared/webview/gesturePolicy.ts`: 메시지 검사·상태 전이·제어 조건.
-4. `native/gesture-shell/GestureWebView.tsx`: 수신 후 실제 컴포넌트 props에 적용.
-5. `src/features/gesture-demo/ui/GestureDemo.tsx`: 브라우저 모의 수신 패널.
+1. [PlanClient](../../src/widgets/plan/ui/PlanClient.tsx) 내부 `ReorderableExerciseItem`: 실제 Reorder.Item·핸들·드래그 시작/종료.
+2. [ExerciseCard](../../src/entities/exercise/ui/ExerciseCard.tsx): 카드 펼침·핸들·클릭 억제.
+3. [webview-bridge](../../src/shared/utils/webview-bridge.ts): 원본 메시지·요청/응답·타임아웃.
+4. [native/App.tsx](../../native/App.tsx): 원본 네이티브 메시지 수신·ScrollView·RefreshControl 제어.
 
-## 제어 조건
+## 확인
 
-| 대상 | 허용 조건 |
-| --- | --- |
-| ScrollView 스크롤 | 드래그 중이 아니고 새로고침 중이 아님 |
-| 새로고침 | 위 조건 + 페이지 최상단 + 모달이 닫힘 |
-| 카드 클릭 | 드래그가 아니며 종료 후 400ms 억제 구간 밖 |
+`/workout/plans/101`에서 ‘수정’ 또는 ‘운동 시작’ 후 핸들을 끌어 순서를 바꿉니다. 드래그 이후 카드 클릭과 입력이 어떻게 처리되는지 확인합니다. 원본은 실제 onDragStart에서 DRAG_START를 보내고 종료 시 DRAG_END를 보냅니다. 이전 예제의 pointerdown 선행 전송·이탈 시 추가 해제 로직은 제거했습니다.
 
-브라우저에는 가상 수신부를 설치합니다. 실제 ReactNativeWebView가 있으면 대체하지 않습니다. 네이티브에서는 같은 파서와 상태 정책을 사용하며 새 문서 로딩·오류 시 제스처 상태를 초기화합니다.
+[브리지 테스트](../../tests/webview-bridge.test.ts)는 메시지 계약·요청 응답·타임아웃·구독 해제를 검증합니다. 실제 드래그는 프로덕션 Chrome에서도 별도로 확인합니다.
 
-## 원본과 공개용 보완 구분
-
-원본 `PlanClient.tsx`는 실제 드래그 시작 이벤트에서 DRAG_START를 보내고, ExerciseCard는 드래그 후 클릭을 억제합니다. 원본 `App.tsx`는 드래그·스크롤 위치·모달 메시지를 받아 ScrollView와 RefreshControl을 제어합니다.
-
-공개 예제는 핸들 pointerdown 시점에 시작 신호를 보내도록 앞당겼습니다. pointerup·pointercancel·blur·언마운트에서도 종료 신호를 보냅니다. 이는 원본에서 확인된 장애 원인을 고쳤다는 주장이 아닌 공개용 수명주기 보완입니다. 인증·푸시·운영 주소 등 앱의 다른 책임은 제외했습니다.
-
-## 직접 확인
-
-`npm run dev` 후 `/gestures`에서 카드를 클릭하고 핸들을 끌어 순서를 바꿉니다. 펼침 호출 수가 드래그로 증가하지 않는지 확인합니다. 하단의 **구현 확인 도구**를 펼치면 메시지와 제어 조건이 표시됩니다. 오른쪽 핸들을 누르는 동안 드래그 신호가 활성이고 스크롤·새로고침 허용이 false인지 확인합니다. 모달 열기, 페이지 스크롤, 가상 새로고침도 확인할 수 있습니다.
-
-`npm test`는 상태 조합·잘못된 메시지 무시·400ms 클릭 억제·포인터 취소·이탈·언마운트·스크롤 메시지를 검증합니다. 카드 컴포넌트 테스트의 Motion은 콜백 검증용 대역이며 실제 순서 변경 검증과 구분합니다. 브라우저 데모는 OS 제스처를 모의 표시하며 실제 iOS·Android 기기 검증은 별도로 필요합니다.
-
-## 이번 구현 검증 기록
-
-- 단위·컴포넌트 테스트 70개 통과, 루트 타입 검사·프로덕션 빌드·HTTP 통합 검증 통과.
-- 설치된 Chrome의 프로덕션 페이지에서 실제 Motion 카드 순서 변경, 드래그 후 클릭 억제, 시작·종료 신호, 모달·스크롤 위치·가상 새로고침 제어를 확인했습니다.
-- 390px 모바일 크기의 Chrome 에뮬레이션에서 가로 넘침과 터치 카드 펼침을 확인했습니다. 실제 기기 제스처 검증과 구분합니다.
-- 원본 RN 의존성을 참조한 별도 타입 검사로 네이티브 수신 예제를 확인했습니다. iOS·Android 앱 빌드·기기 실행은 하지 않았습니다.
+일반 브라우저에는 ReactNativeWebView를 가짜로 설치하지 않습니다. 따라서 브라우저에서 네이티브 스크롤 제어가 검증된 것으로 보지 않습니다. iOS·Android의 제스처 충돌·당겨서 새로고침은 원본 앱에 연결한 실제 기기 검증이 필요합니다. 이 저장소는 네이티브 빌드 프로젝트 전체를 제공하지 않습니다.

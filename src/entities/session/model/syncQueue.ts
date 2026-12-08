@@ -1,29 +1,34 @@
+import type { LocalSessionData } from "./localSessionStorage";
+import type { ActiveSessionDto } from "./types";
 import { v4 as uuidv4 } from "uuid";
-import type { LocalSessionData, PendingSync, SyncQueueState } from "./types";
 
 /**
- * [Offline-First SyncQueue & Failover Engine]
- *
- * 문제:
- * 헬스장 지하 공간 등 네트워크 불안정 환경에서 1~2시간 동안 수행한 운동 완료 API가
- * 일시적 통신 장애로 실패했을 때 유저의 소중한 운동 기록이 영구 유실되는 결함 방어.
- *
- * 해결:
- * 1. 로컬 스토리지 기반의 영속적 동기화 대기열(SyncQueue) 구축
- * 2. 원본의 최신 세션 1개 보관 정책 추출
- * 3. 실패 횟수 기록 및 오래된 데이터(7일) 정리
+ * 동기화 대기 중인 세션
  */
-
-export const SYNC_QUEUE_KEY = "linkfit_sync_queue";
-export const MAX_RETRY_COUNT = 3;
-export const MAX_AGE_DAYS = 7;
+export interface PendingSync {
+  id: string;
+  sessionData: LocalSessionData;
+  createdAt: string;
+  retryCount: number;
+}
 
 /**
- * 동기화 큐 상태 로드 (스토리지 추상화)
+ * 동기화 큐 상태
  */
-export const loadSyncQueue = (storage: Storage = typeof localStorage !== "undefined" ? localStorage : ({} as Storage)): SyncQueueState => {
+export interface SyncQueueState {
+  pending: PendingSync[];
+}
+
+const SYNC_QUEUE_KEY = "sync_queue";
+const MAX_RETRY_COUNT = 3;
+const MAX_AGE_DAYS = 7;
+
+/**
+ * 동기화 큐 로드
+ */
+const loadSyncQueue = (): SyncQueueState => {
   try {
-    const data = storage.getItem ? storage.getItem(SYNC_QUEUE_KEY) : null;
+    const data = localStorage.getItem(SYNC_QUEUE_KEY);
     if (!data) return { pending: [] };
     return JSON.parse(data) as SyncQueueState;
   } catch (error) {
@@ -33,28 +38,20 @@ export const loadSyncQueue = (storage: Storage = typeof localStorage !== "undefi
 };
 
 /**
- * 동기화 큐 상태 저장
+ * 동기화 큐 저장
  */
-export const saveSyncQueue = (
-  queue: SyncQueueState,
-  storage: Storage = typeof localStorage !== "undefined" ? localStorage : ({} as Storage)
-): void => {
+const saveSyncQueue = (queue: SyncQueueState): void => {
   try {
-    if (storage.setItem) {
-      storage.setItem(SYNC_QUEUE_KEY, JSON.stringify(queue));
-    }
+    localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(queue));
   } catch (error) {
-    throw error;
+    console.error("Failed to save sync queue:", error);
   }
 };
 
 /**
- * 실패한 운동 세션을 동기화 대기열에 추가
+ * 동기화 큐에 추가
  */
-export const addToSyncQueue = (
-  sessionData: LocalSessionData,
-  storage?: Storage
-): PendingSync => {
+export const addToSyncQueue = (sessionData: LocalSessionData): void => {
   const newItem: PendingSync = {
     id: uuidv4(),
     sessionData: {
@@ -66,42 +63,48 @@ export const addToSyncQueue = (
     retryCount: 0,
   };
 
-  // 원본의 최신 세션 보관 정책
+  // 대기 상태 세션이 항상 최대 1개만 존재하도록 기존 내역을 비우고 최신 1개만 유지합니다.
   const queue: SyncQueueState = {
     pending: [newItem],
   };
-
-  saveSyncQueue(queue, storage);
-  return newItem;
+  saveSyncQueue(queue);
 };
 
 /**
- * 동기화 완료된 세션을 큐에서 제거
+ * 동기화 큐에서 제거
  */
-export const removeFromSyncQueue = (id: string, storage?: Storage): void => {
-  const queue = loadSyncQueue(storage);
+export const removeFromSyncQueue = (id: string): void => {
+  const queue = loadSyncQueue();
   queue.pending = queue.pending.filter((item) => item.id !== id);
-  saveSyncQueue(queue, storage);
+  saveSyncQueue(queue);
 };
 
 /**
- * 재시도 실패 횟수 증가
+ * 재시도 횟수 증가
  */
-export const incrementRetryCount = (id: string, storage?: Storage): void => {
-  const queue = loadSyncQueue(storage);
+export const incrementRetryCount = (id: string): void => {
+  const queue = loadSyncQueue();
   const item = queue.pending.find((item) => item.id === id);
 
   if (item) {
     item.retryCount += 1;
-    saveSyncQueue(queue, storage);
+
+    // 최대 재시도 횟수 초과 시 안내 로그만 찍고 삭제는 하지 않음 (영구 보존)
+    if (item.retryCount >= MAX_RETRY_COUNT) {
+      console.warn(
+        `Sync item ${id} exceeded max retry count, keeping it for manual sync`,
+      );
+    }
+
+    saveSyncQueue(queue);
   }
 };
 
 /**
- * 7일 이상 경과한 오래된 만료 항목 정리
+ * 오래된 항목 정리 (7일 이상 경과)
  */
-export const cleanupOldItems = (storage?: Storage): void => {
-  const queue = loadSyncQueue(storage);
+export const cleanupOldItems = (): void => {
+  const queue = loadSyncQueue();
   const now = Date.now();
   const maxAgeMs = MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
 
@@ -111,35 +114,65 @@ export const cleanupOldItems = (storage?: Storage): void => {
   });
 
   if (filteredPending.length !== queue.pending.length) {
+    console.log(
+      `Cleaned up ${queue.pending.length - filteredPending.length} old sync items`,
+    );
     queue.pending = filteredPending;
-    saveSyncQueue(queue, storage);
+    saveSyncQueue(queue);
   }
 };
 
 /**
- * 큐에 대기 중인 세션들을 순차 동기화 실행
+ * 동기화 큐 처리
+ * @param syncFunction 실제 동기화를 수행하는 함수 (ActiveSessionDto 반환)
  */
 export const processSyncQueue = async (
-  syncFunction: (sessionData: LocalSessionData) => Promise<any>,
-  storage?: Storage
+  syncFunction: (sessionData: LocalSessionData) => Promise<ActiveSessionDto>,
 ): Promise<{ success: number; failed: number }> => {
-  cleanupOldItems(storage);
-  const queue = loadSyncQueue(storage);
+  // 오래된 항목 먼저 정리
+  cleanupOldItems();
 
+  const queue = loadSyncQueue();
   let successCount = 0;
   let failedCount = 0;
 
+  // 순차적으로 동기화 시도
   for (const item of queue.pending) {
     try {
       await syncFunction(item.sessionData);
-      removeFromSyncQueue(item.id, storage);
+      removeFromSyncQueue(item.id);
       successCount++;
     } catch (error) {
-      console.error(`Sync item ${item.id} failed:`, error);
-      incrementRetryCount(item.id, storage);
+      console.error(`Failed to sync session ${item.id}:`, error);
+      incrementRetryCount(item.id);
       failedCount++;
     }
   }
 
   return { success: successCount, failed: failedCount };
+};
+
+/**
+ * 동기화 큐 상태 조회
+ */
+export const getSyncQueueStatus = (): {
+  pending: number;
+  items: PendingSync[];
+} => {
+  const queue = loadSyncQueue();
+  return {
+    pending: queue.pending.length,
+    items: queue.pending,
+  };
+};
+
+/**
+ * 동기화 큐 전체 삭제
+ */
+export const clearSyncQueue = (): void => {
+  try {
+    localStorage.removeItem(SYNC_QUEUE_KEY);
+  } catch (error) {
+    console.error("Failed to clear sync queue:", error);
+  }
 };

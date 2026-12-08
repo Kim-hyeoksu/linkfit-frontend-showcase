@@ -15,7 +15,7 @@ import {
   Dumbbell,
   GripVertical,
 } from "lucide-react";
-import type { ClientSet, ClientExercise } from "../model/originalTypes";
+import type { ClientSet, ClientExercise } from "../model/types";
 import type { DragControls } from "framer-motion";
 
 interface ExerciseProps {
@@ -83,6 +83,7 @@ export const ExerciseCard = React.memo(
     const cardRef = React.useRef<HTMLDivElement>(null);
     const isBodyweight = exercise.equipment?.toLowerCase() === "bodyweight";
 
+    // 포커스 상태 관리를 위한 상태 추가
     const [focusedWeightInput, setFocusedWeightInput] = useState<number | null>(
       null,
     );
@@ -91,6 +92,7 @@ export const ExerciseCard = React.memo(
     );
     const [isDefaultWeightFocused, setIsDefaultWeightFocused] = useState(false);
 
+    // 값 변경 감지를 위한 Ref
     const initialValueRef = React.useRef<{ weight: number; reps: number }>({
       weight: 0,
       reps: 0,
@@ -106,14 +108,17 @@ export const ExerciseCard = React.memo(
 
     const [isExpanded, setIsExpanded] = useState(false);
 
+    // 포커스된 운동이 바뀌거나 전역 선택이 변경될 때 상태 동기화 (아코디언 효과)
+    // 단, 드래그 중에는 자동으로 펼치지 않음
     useEffect(() => {
       if (isDragging || wasDraggedRef?.current) {
-
+        // 드래그 중이거나 방금 드래그가 끝난 직후에는 자동으로 펼치지 않음
         return;
       }
       setIsExpanded(!!isCurrent);
     }, [isCurrent, currentExerciseId, isDragging, wasDraggedRef]);
 
+    // 외부 트리거(예: 타이머 완료 버튼)로 인한 강제 확장
     useEffect(() => {
       if (isCurrent && expandTrigger && expandTrigger > 0) {
         setIsExpanded(true);
@@ -131,7 +136,6 @@ export const ExerciseCard = React.memo(
 
     return (
       <div
-        data-testid={`original-exercise-${exerciseId}`}
         ref={cardRef}
         className={`relative bg-white rounded-[24px] shadow-sm transition-all duration-300 border-[1.5px] ${
           isCurrent
@@ -151,16 +155,16 @@ export const ExerciseCard = React.memo(
         <div
           className={`px-4 pt-4 transition-all duration-300 ${isExpanded ? "pb-5" : "pb-4"} rounded-[24px]`}
         >
-
+          {/* Header */}
           <div
             className={`flex justify-between items-start transition-all duration-300 ${isExpanded ? "mb-6" : "mb-0"}`}
           >
             <div className="flex items-center gap-2 ">
-
+              {/* 접기/펴기 버튼 */}
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-
+                  // 펼칠 때(현재 닫힌 상태일 때) + 완료된 운동이 아닐 때만 현재 운동으로 설정
                   if (!isExpanded) {
                     const isCompleted =
                       sets.length > 0 && completedSetsCount === sets.length;
@@ -170,7 +174,6 @@ export const ExerciseCard = React.memo(
                   }
                   setIsExpanded(!isExpanded);
                 }}
-                aria-label={`${exerciseName} 펼침·접힘`}
                 className="p-1 hover:bg-slate-50 rounded-lg transition-colors"
               >
                 <ChevronDown
@@ -179,10 +182,15 @@ export const ExerciseCard = React.memo(
                 />
               </button>
 
+              {/* 운동 이미지 위치 이동 */}
               <div className="w-12 h-12 rounded-xl overflow-hidden shadow-inner bg-slate-50 border border-slate-100 shrink-0 flex items-center justify-center relative">
                 {exercise.exerciseImagePath ? (
                   <Image
-                    src={exercise.exerciseImagePath}
+                    src={
+                      exercise.exerciseImagePath.startsWith("http")
+                        ? exercise.exerciseImagePath
+                        : `https://linkfit-image-bucket-2026.s3.us-east-1.amazonaws.com/exercises/${exercise.exerciseImagePath.split("/").pop()}`
+                    }
                     width={48}
                     height={48}
                     alt={exerciseName}
@@ -215,11 +223,9 @@ export const ExerciseCard = React.memo(
             </div>
 
             <div className="relative">
-
+              {/* 드래그 핸들 버튼 - 접혀있을 때만 표시 */}
               {isDraggableMode && dragControls && !isExpanded && (
                 <button
-                  aria-label={`${exerciseName} 순서 변경`}
-                  onClick={(event) => event.stopPropagation()}
                   onPointerDown={(e) => {
                     e.stopPropagation();
                     dragControls.start(e);
@@ -235,19 +241,20 @@ export const ExerciseCard = React.memo(
                 </button>
               )}
 
+              {/* 쓰리닷 메뉴 버튼 - 펼쳐졌을 때 또는 드래그 모드가 아닐 때 표시 */}
               {(!isDraggableMode || isExpanded) && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     setIsMenuOpen(!isMenuOpen);
                   }}
-                  aria-label={`${exerciseName} 메뉴`}
                   className="p-2 hover:bg-slate-50 rounded-full transition-colors text-slate-400"
                 >
                   <MoreVertical size={22} />
                 </button>
               )}
 
+              {/* Dropdown Menu - 버튼 외부로 분리 */}
               {isMenuOpen && (
                 <>
                   <div
@@ -295,6 +302,7 @@ export const ExerciseCard = React.memo(
             </div>
           </div>
 
+          {/* 접고 펼쳐지는 영역 */}
           <div
             className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
               isExpanded
@@ -306,7 +314,7 @@ export const ExerciseCard = React.memo(
               className="overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-
+              {/* 편집 모드일 때 기본값 설정 영역 */}
               {isEditing && (
                 <div className="mb-6 py-4 px-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between  animate-in fade-in slide-in-from-top-2">
                   <div className="flex items-center gap-3">
@@ -385,6 +393,7 @@ export const ExerciseCard = React.memo(
                 </div>
               )}
 
+              {/* Sets List */}
               {(() => {
                 const showDeleteBtn = isEditing || isSessionStarted;
                 return (
@@ -430,14 +439,9 @@ export const ExerciseCard = React.memo(
                                   : "bg-slate-50 hover:bg-slate-100/80"
                             }`}
                           >
-
+                            {/* 체크박스 */}
                             <div className="col-span-2 flex justify-center">
                               <div
-                                role="button"
-                                tabIndex={0}
-                                aria-label={`${set.setOrder}세트 ${isCompleted ? "완료 취소" : "완료"}`}
-                                aria-pressed={isCompleted}
-                                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); onClickSetCheckBtn(exerciseId, set); } }}
                                 onClick={(e) =>
                                   toggleChecked(e, exerciseId, set)
                                 }
@@ -469,6 +473,7 @@ export const ExerciseCard = React.memo(
                               </span>
                             </div>
 
+                            {/* 무게 */}
                             <div
                               className={`${showDeleteBtn ? "col-span-3" : "col-span-4"} flex justify-center items-center`}
                             >
@@ -484,7 +489,6 @@ export const ExerciseCard = React.memo(
                                       ? "bg-transparent border border-transparent focus:bg-white focus:border-slate-200 focus:ring-2 focus:ring-blue-100"
                                       : "bg-transparent border border-transparent cursor-default"
                                 }`}
-                                aria-label={`${exerciseName} ${set.setOrder}세트 무게`}
                                 type={
                                   isBodyweight &&
                                   (set.weight ?? set.targetWeight ?? 0) === 0 &&
@@ -552,6 +556,7 @@ export const ExerciseCard = React.memo(
                               />
                             </div>
 
+                            {/* 횟수 */}
                             <div
                               className={`${showDeleteBtn ? "col-span-3" : "col-span-4"} flex justify-center items-center`}
                             >
@@ -567,7 +572,6 @@ export const ExerciseCard = React.memo(
                                       ? "bg-transparent border border-transparent focus:bg-white focus:border-slate-200 focus:ring-2 focus:ring-blue-100"
                                       : "bg-transparent border border-transparent cursor-default"
                                 }`}
-                                aria-label={`${exerciseName} ${set.setOrder}세트 횟수`}
                                 type="number"
                                 inputMode="numeric"
                                 value={
@@ -610,6 +614,7 @@ export const ExerciseCard = React.memo(
                               />
                             </div>
 
+                            {/* 가장 오른쪽 세트 삭제 버튼 */}
                             {showDeleteBtn && (
                               <div className="col-span-2 flex justify-center items-center">
                                 <button
@@ -620,7 +625,6 @@ export const ExerciseCard = React.memo(
                                   }}
                                   className="w-7 h-7 flex items-center justify-center rounded-full text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all transform active:scale-90"
                                   title="세트 삭제"
-                                  aria-label={`${set.setOrder}세트 삭제`}
                                 >
                                   <Trash2 size={16} />
                                 </button>
@@ -634,6 +638,7 @@ export const ExerciseCard = React.memo(
                 );
               })()}
 
+              {/* Footer Actions */}
               {(isSessionStarted || isEditing) && (
                 <div className="mt-4 pt-4 border-t border-slate-100/50">
                   <button

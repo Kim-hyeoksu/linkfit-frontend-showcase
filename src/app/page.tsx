@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MockControls } from "@/shared/ui/MockControls";
 import { Globe, ArrowUpRight } from "lucide-react";
 import { SERVICE_LINKS } from "@/shared/config/serviceLinks";
 
@@ -6,7 +7,7 @@ const cases = [
   {
     number: "00",
     title: "운동 기록의 로컬 편집·복원",
-    href: "/sessions",
+    href: "/workout/plans/101",
     body: "임시 ID·삭제 표시로 기록을 편집하고 새로고침으로 복원합니다. 종료 시 일괄 전송과 실패 후 재전송을 확인합니다.",
   },
   {
@@ -30,7 +31,7 @@ const cases = [
   {
     number: "04",
     title: "웹뷰 제스처와 네이티브 수신",
-    href: "/gestures",
+    href: "/workout/plans/101",
     body: "실제 카드 드래그·클릭 억제와 DRAG_START·END 메시지, 네이티브 스크롤·새로고침 제어 정책을 확인합니다.",
   },
 ];
@@ -107,10 +108,11 @@ export default function HomePage() {
           </Link>
         ))}
       </div>
+      <MockControls />
       <section className="note">
         <h2>나머지 사례는 소스로 확인할 수 있습니다</h2>
         <p>
-          토큰 갱신 요청 조정, 낙관적 업데이트, 오프라인 동기화 큐, useFunnel은
+          토큰 갱신 요청 조정, 낙관적 업데이트, useFunnel은
           README의 읽기 순서를 따라 살펴보세요.
         </p>
       </section>

@@ -1,19 +1,53 @@
+export interface Exercise {
+  id: number;
+  name: string;
+  nameEn: string;
+  category: string;
+  bodyPart: string;
+  targetMuscles?: Record<string, number>;
+  equipment: string;
+  description: string;
+  imagePath?: string;
+  createdAt: string;
+  isCustom?: boolean;
+  targetSets?: number;
+  targetReps?: number;
+  targetWeight?: number;
+  targetRestSeconds?: number;
+}
+
 export interface ClientSet {
   id: number;
   sessionExerciseId: number;
   setOrder: number;
-  weight: number;
   reps: number;
-  status: "PENDING" | "COMPLETED";
+  weight: number;
+  restSeconds: number;
+  targetReps: number;
+  targetWeight: number;
+  targetRestSeconds: number;
+  completedAt?: string | null;
+  status?: string;
+  rpe?: number;
 }
 
 export interface ClientExercise {
   sessionExerciseId: number;
   exerciseId: number;
   exerciseName: string;
-  bodyPart: string;
-  orderIndex: number;
   sets: ClientSet[];
+  targetReps: number;
+  targetWeight: number;
+  targetSets: number;
+  targetRestSeconds: number;
+  restSeconds: number;
+  bodyPart?: string;
+  exerciseImagePath?: string;
+  orderIndex?: number;
+  reps?: number;
+  weight?: number;
+  equipment?: string;
+  isSessionOnly?: boolean;
 }
 
 export interface SetRecord {
@@ -34,4 +68,25 @@ export interface ExerciseHistoryResponse {
   calculated1Rm: number;
   totalVolume: number;
   sets: SetRecord[];
+}
+
+export interface PageExerciseHistoryResponse {
+  totalElements: number;
+  totalPages: number;
+  pageable: {
+    paged: boolean;
+    pageNumber: number;
+    pageSize: number;
+    unpaged: boolean;
+    offset: number;
+    sort: { sorted: boolean; unsorted: boolean; empty: boolean };
+  };
+  numberOfElements: number;
+  first: boolean;
+  last: boolean;
+  size: number;
+  content: ExerciseHistoryResponse[];
+  number: number;
+  sort: { sorted: boolean; unsorted: boolean; empty: boolean };
+  empty: boolean;
 }

@@ -26,12 +26,12 @@ CommunitySession·BottomNavBar는 원본과 import·주석을 제외한 실행 �
 
 ## ActiveSessionFAB 원본 전체와 실행 경계
 
-[ActiveSessionFAB.tsx](../../src/widgets/floating/ActiveSessionFAB.tsx)는 원본의 주석·import·문자열·함수·UI를 모두 포함합니다. 원본의 `@/entities/session` import를 유지하며 [공개용 session 연결부](../../src/entities/session/index.ts)가 필요한 atom·로더를 제공합니다. 즉 파일 내용과 외부 데이터 연결을 구분합니다.
+[ActiveSessionFAB.tsx](../../src/widgets/floating/ActiveSessionFAB.tsx)는 원본의 주석·import·문자열·함수·UI를 모두 포함합니다. 원본의 `@/entities/session` import를 유지하며 [원본 session export](../../src/entities/session/index.ts)가 필요한 atom·로더를 제공합니다. 즉 파일 내용과 외부 데이터 연결을 구분합니다.
 
 - [floating/index.ts](../../src/widgets/floating/index.ts)는 원본과 경계를 각자 이름으로 export합니다. 경계를 원본 이름으로 바꾸어 내보내지 않습니다.
 - [AppShell](../../src/widgets/app-shell/ui/AppShell.tsx)에서 `<ActiveSessionFABBoundary />`를 명시적으로 호출합니다.
 - [마운트 경계](../../src/widgets/floating/ActiveSessionFABBoundary.tsx)만 브라우저 마운트를 기다린 뒤 원본 FAB를 렌더링합니다.
-- 원본의 복귀 atom은 공개 저장 키를 읽습니다. 원본 파일의 legacy `sessionReturnUrl` fallback과 마지막 planId fallback은 그대로 보존했습니다. 예제의 일반 복귀 경로는 `/sessions`입니다.
+- 원본의 복귀 atom은 원본 저장 키 `sessionReturnUrl`을 읽습니다. 원본 파일의 legacy `sessionReturnUrl` fallback과 마지막 planId fallback은 그대로 보존했습니다. 복귀 경로도 원본의 `/workout/plans/{planId}`를 사용합니다.
 - [FAB 테스트](../../tests/active-session-fab.test.tsx)는 hydration, 손상된 저장소, 복귀 우선순위, 세션 경로의 숨김, 경과 시간 갱신·타이머 정리를 확인합니다.
 
 ## 캐시가 필요한 이유
@@ -42,10 +42,10 @@ GlobalMatchingModal의 useGetUserMe가 CommunitySession에서 초기화한 동�
 
 - 사용자 A는 회원, 사용자 B는 트레이너입니다. API는 localhost의 가상 데이터만 사용합니다.
 - 가상 매칭 ID는 1001~1003, 가상 회원 ID는 501~503입니다. 상태는 모의 서버 메모리에 보관하며 서버 재시작 시 초기화됩니다.
-- 매칭 처리와 공개 예제 atom의 저장 키는 쇼케이스 전용입니다. 원본 FAB 안의 `sessionReturnUrl` 직접 읽기는 변경하지 않았습니다.
-- 원본 FAB는 브라우저 localStorage를 초기 상태 계산에 사용합니다. 진행 중 기록이 있는 상태의 SSR 재진입에서 hydration 오류를 재현했으므로, 원본 FAB 바깥에 `ActiveSessionFABBoundary`를 두어 마운트 후 표시합니다. 엄격한 공개 저장소 로더의 오류를 원본 로더와 같은 null 결과로 바꾸는 `loadSessionForShell`도 사용합니다. 이 경계는 원본 코드에 있던 것으로 주장하지 않습니다.
-- 원본 내비게이션 경로를 유지하되 운동 경로는 `/sessions` 예제로 연결합니다. 식단·회원 관리·마이페이지는 예제 범위 밖임을 안내합니다. 회원 관리 전체를 새로 구현한 것은 아닙니다.
-- 루트 Providers의 서비스 푸시·FCM 초기화·운영 세션 동기화는 이 예제에 포함하지 않습니다.
+- 매칭 모달의 공개 설정은 쇼케이스 전용이며 운동 세션 atom은 원본 저장 키를 사용합니다. 원본 FAB 안의 `sessionReturnUrl` 직접 읽기는 변경하지 않았습니다.
+- 원본 FAB는 브라우저 localStorage를 초기 상태 계산에 사용합니다. 진행 중 기록이 있는 상태의 SSR 재진입에서 hydration 오류를 재현했으므로, 원본 FAB 바깥에 `ActiveSessionFABBoundary`를 두어 마운트 후 표시합니다. 로컬 저장소는 원본 `loadLocalSession`을 직접 사용합니다. 이 경계는 원본 코드에 있던 것으로 주장하지 않습니다.
+- 원본 내비게이션 경로를 유지하고 운동 상세는 원본 화면으로 연결합니다. 식단·회원 관리·마이페이지는 예제 범위 밖임을 안내합니다. 회원 관리 전체를 새로 구현한 것은 아닙니다.
+- 루트 Providers는 원본 SessionInitializer·SyncPromptModal을 실행하며 API만 가상 서버로 연결합니다. FCM 초기화는 제외합니다.
 
 [원본 모달의 공개용 실행 화면](../images/app-shell-matching.png)
 
@@ -57,3 +57,7 @@ GlobalMatchingModal의 useGetUserMe가 CommunitySession에서 초기화한 동�
 4. `/sessions`에서 운동을 시작한 뒤 커뮤니티를 열면 RUNNING 버튼이 표시됩니다. 누르면 진행 화면으로 돌아갑니다.
 
 검증: `community-session.test.tsx`, `active-session-fab.test.tsx`, 프로덕션 HTTP 통합 검증과 Chrome 실제 상호작용. 매칭 모의 API를 연결한 결과이며 운영 API·네이티브 알림 전송 검증은 아닙니다.
+
+## 운동 기록 통합 후 연결
+
+FAB가 import하는 session 모듈은 이제 원본 localSessionStorage·sessionAtoms를 직접 export합니다. 별도 저장소 어댑터는 제거했습니다. 마운트 경계는 기존 hydration 방어만 담당합니다.

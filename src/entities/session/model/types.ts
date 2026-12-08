@@ -1,54 +1,72 @@
-export interface LocalSessionSet {
-  tempId: string;
-  id?: number;
+export interface StartSessionRequest {
+  planId: number;
+  sessionDate?: string; // YYYY-MM-DD
+  memo?: string;
+}
+export interface SessionSet {
+  id: number;
+  sessionExerciseId?: number;
   setOrder: number;
-  targetReps: number;
-  targetWeight: number;
-  targetRestSeconds: number;
+  targetReps?: number;
+  targetWeight?: number;
+  targetRestSeconds?: number;
   reps: number;
   weight: number;
-  rpe: number;
+  rpe?: number;
   restSeconds: number;
-  status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+  status?: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
   completedAt?: string;
-  isDeleted: boolean;
 }
 
-export interface LocalSessionExercise {
-  tempId: string;
-  sessionExerciseId?: number;
+// src/entities/session/api/types.ts
+export type ActiveSessionDto = {
+  id: number;
+  planId: number;
+  programId: number;
+  programName: string;
+  userId: number;
+  status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+  sessionDate: string; // YYYY-MM-DD
+  startedAt?: string;
+  endedAt?: string;
+  totalDurationSeconds: number;
+  // 세션의 총 운동 볼륨 (kg)
+  totalVolume?: number;
+  memo: string | null;
+  exercises: SessionExerciseDto[];
+};
+
+export type SessionExerciseDto = {
+  sessionExerciseId: number;
   exerciseId: number;
   exerciseName: string;
-  bodyPart: string;
   orderIndex: number;
   targetSets: number;
   targetReps: number;
   targetWeight: number;
   targetRestSeconds: number;
-  equipment: string;
-  sets: LocalSessionSet[];
-  isDeleted: boolean;
-}
+  bodyPart: string;
+  exerciseImagePath: string;
+  equipment?: string;
+  category?: string;
+  targetMuscles?: Record<string, number>;
+  completedVolume: number;
+  sets: SessionSetDto[];
+};
 
-export interface LocalSessionData {
-  sessionId: number | null;
-  planId: number;
-  planTitle?: string;
-  startedAt: string;
-  endedAt?: string;
-  status: "IN_PROGRESS" | "COMPLETED" | "DISCARDED";
-  exercises: LocalSessionExercise[];
-  memo: string;
-  isSynced: boolean;
-}
+export type SessionSetDto = {
+  id: number;
+  sessionExerciseId: number;
+  setOrder: number;
+  targetReps: number;
+  targetWeight: number;
+  targetRestSeconds: number;
 
-export interface PendingSync {
-  id: string;
-  sessionData: LocalSessionData;
-  createdAt: string;
-  retryCount: number;
-}
+  reps: number;
+  weight: number;
+  rpe: number;
+  restSeconds: number;
 
-export interface SyncQueueState {
-  pending: PendingSync[];
-}
+  status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+  completedAt?: string;
+};

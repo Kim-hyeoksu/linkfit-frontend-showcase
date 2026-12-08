@@ -28,15 +28,15 @@ export const Header = ({
 }: HeaderProps) => {
   const router = useRouter();
   const handleBack = () => {
-
+    // onBackClick 함수가 제공되었다면 최우선으로 실행합니다.
     if (onBackClick) {
       onBackClick();
     }
-
+    // backUrl가 제공되었다면 해당 경로로 이동합니다.
     else if (backUrl) {
       router.push(backUrl);
     }
-
+    // 그 외의 경우, 브라우저의 뒤로가기 기능을 실행합니다.
     else {
       router.back();
     }

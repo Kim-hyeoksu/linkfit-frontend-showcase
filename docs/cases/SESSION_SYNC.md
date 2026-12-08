@@ -1,65 +1,26 @@
-# 운동 기록의 로컬 편집·복원과 종료 동기화
+# 원본 운동 기록 화면과 동기화
 
-## 포트폴리오 대응
-
-| 내용 | 기존 | 이번 반영 |
-| --- | --- | --- |
-| 전송 실패 기록 보관·재시도 | 큐와 단위 테스트 | 종료 요청과 연결, 화면에서 수동·온라인 재시도 |
-| 운동·세트의 임시 ID와 삭제 표시 | 없음 | 로컬 데이터·추가·수정·삭제와 전송 시 필터링 |
-| 재진입 시 진행 기록·위치 복원 | 없음 | 저장 데이터와 첫 미완료 운동·세트 위치 복원 |
-| 휴식 종료 시각·복귀 경로 | 없음 | 원본의 Jotai atomWithStorage 추출 |
-| 정상 종료 시 동기화 요청 1회 | 없음 | 종료 조정 함수·전송 본문·데모 API |
+별도 운동 데모 대신 실제 `PlanClient`와 `useSessionLogic`을 실행합니다.
 
 ## 읽기 순서
 
-1. `src/entities/session/model/types.ts`: 원본의 임시 ID·삭제 표시·목표값·실제 기록 형태.
-2. `localSessionStorage.ts`: 저장·수정·추가·삭제와 미완료 위치 계산.
-3. `sessionAtoms.ts`: 휴식 종료 시각과 복귀 경로를 별도로 보관.
-4. `src/features/session-control/api/syncSession.ts`: 삭제된 운동·세트를 제외한 요청 생성.
-5. `src/features/session-control/model/finishSession.ts`: 완료 상태 저장 → 전송 → 성공 정리 또는 실패 큐 보관.
-6. `src/features/session-control/ui/SessionDemo.tsx`: 원본 흐름을 연결한 공개용 화면.
+1. [PlanClient](../../src/widgets/plan/ui/PlanClient.tsx): 실제 입력·세트 완료·추가/삭제·종료 확인 UI.
+2. [useSessionLogic](../../src/widgets/plan/model/useSessionLogic.ts): 플랜별 복원·임시 ID·휴식·편집·종료·폐기.
+3. [localSessionStorage](../../src/entities/session/model/localSessionStorage.ts): 원본 데이터 저장·변경.
+4. [syncSession](../../src/features/session-control/api/syncSession.ts): 삭제 항목을 제외한 요청 생성과 전송.
+5. [syncQueue](../../src/entities/session/model/syncQueue.ts): 최신 실패 기록 보관·7일 만료·재전송.
+6. [SessionInitializer](../../src/features/session/ui/SessionInitializer.tsx) · [SyncPromptModal](../../src/features/session/ui/SyncPromptModal.tsx): 복원 확인·온라인 및 수동 재전송.
 
-## 실행과 관찰
+## 실행
 
-`npm run dev` 후 `/sessions`에 접속합니다. 운영 계정이나 운영 환경 파일은 필요하지 않습니다.
+`/workout/plans/101`에서 운동을 시작하고 무게·횟수·완료 상태를 바꾼 뒤 새로고침합니다. 저장된 기록과 휴식 상태를 복원합니다. 종료 시 확인 창의 ‘기록 저장’을 누르면 원본 동기화 API를 호출하고 플랜에도 변경 사항을 반영합니다.
 
-1. 가상 운동을 시작하고 무게·횟수, 세트 완료 상태를 변경합니다. 운동·세트 추가·삭제도 가능합니다.
-2. 휴식을 시작한 뒤 새로고침합니다. 값과 첫 미완료 위치, 절대 휴식 종료 시각과 복귀 경로를 복원합니다.
-3. Network에서 편집 중 `/api/demo/session-sync`가 호출되지 않는지 확인합니다.
-4. 운동 종료 시 해당 API가 1회 호출되고 기기의 진행 기록이 정리되는지 확인합니다.
-5. 새 운동을 시작하고 실패 스위치를 켠 뒤 종료합니다. 종료 기록은 큐로 이동합니다.
-6. 실패 스위치를 끄고 재전송합니다. 또는 DevTools에서 Offline → Online으로 전환합니다.
-7. 마지막 전송 본문에서 삭제 표시된 운동·세트가 제외됐는지 확인합니다.
+실패 시나리오는 홈의 ‘가상 서버 설정’에서 켭니다. 종료 후 `sync_queue`에 기록이 들어가는지 확인하고, 실패 설정을 끈 뒤 브라우저 Online 이벤트 또는 로그인 사용자 미전송 안내로 재전송합니다.
 
-화면의 호출 수는 페이지 진입 이후의 동기화 요청 수입니다. 새로고침 시 초기화되며, 정적 파일·페이지 요청을 포함하지 않습니다. 온라인 재시도는 브라우저의 online 이벤트를 사용하며 서버 도달 가능성을 보장하는 신호는 아닙니다.
+원본 저장 키는 `local_session_data`, `sessionState`, `sessionReturnUrl`, `sync_queue`입니다. 편집 단계에서도 ‘플랜에도 반영’하는 운동 추가는 플랜 API를 호출할 수 있습니다. 세션 저장 `/api/sessions/sync`와 플랜 반영 `/api/plans/101`을 구분합니다.
 
-## 원본에서 가져온 부분과 공개용 변경
+## 검증과 한계
 
-- 원본 `entities/session/model/localSessionStorage.ts`의 데이터 형태와 임시 ID·삭제 표시 기반 변경 방식을 추출했습니다. 스토리지 주입과 편집 조정 함수는 공개 예제용으로 정리했습니다.
-- 원본 `sessionAtoms.ts`의 Jotai 상태 구성을 유지하고 저장 키에는 `showcase_` 접두사를 사용합니다.
-- 원본 `widgets/plan/model/useSessionLogic.ts`의 복원·종료 흐름은 필요한 부분만 분리했습니다. 진행 위치는 저장한 기록에서 첫 미완료 위치를 계산하며 임의로 선택한 포커스 위치를 저장하는 예제는 아닙니다.
-- 원본 `features/session-control/api/syncSession.ts`의 전송 필드와 삭제 제외 규칙을 유지하되, 인증 API 대신 로컬 데모 Route Handler를 사용합니다.
-- 종료 시각을 재전송에도 유지하는 선택 필드, 저장 실패 시 진행 기록 보존, 대기 기록이 있을 때 새 종료를 막는 가드는 공개용 보완입니다. 운영 코드에 동일한 보완이 반영됐다는 의미는 아닙니다.
-- 가상 데이터·화면·호출 수 표시·실패 스위치·중복 클릭 방지는 공개 예제용 신규 코드입니다.
+[실제 훅 테스트](../../tests/session-workflow.test.tsx)는 원본 훅의 편집·재진입 복원·종료·캐시 무효화·실패 큐 이동을 확인합니다. [큐 테스트](../../tests/sync-queue.test.ts)는 최신 1개 보관·전송 실패 횟수·성공 정리·만료를 확인합니다.
 
-## 한계
-
-데모 API는 성공·실패와 항목 수만 응답하며 DB에 저장하지 않습니다. Spring Boot 트랜잭션·커밋 후 알림·실제 FCM 전송은 포함하지 않습니다. 운동 전체 타이머와 플랜 반영, 네이티브 메시지·복귀 딥링크도 이 단계의 범위가 아닙니다.
-
-큐의 원본 정책은 최신 항목 1개와 7일 만료입니다. 이번 화면은 미전송 기록이 있으면 새 기록 시작·종료를 제한하지만, 다중 탭 경쟁·중복 서버 저장의 멱등성·무제한 기록 보존을 보장하지 않습니다. 재시도 횟수는 기록만 하며 지수 백오프를 구현한 것은 아닙니다.
-
-## 테스트
-
-- `tests/session-workflow.test.ts`: 로컬 저장·임시 ID·복원 위치·삭제 제외·종료 1회 전송·실패 보관·스토리지 오류 보존·기존 대기 기록 보호.
-- `tests/session-demo.test.tsx`: 컴포넌트 재진입 복원·Jotai 상태·중복 클릭·온라인 재전송·손상 기록 초기화.
-- `tests/sync-queue.test.ts`: 기존 큐의 성공 제거·실패 보존 정책.
-
-`npm test`, `npm run type-check`, `npm run build`, `npm run test:ssr`로 확인합니다. 이 예제에서 성능 수치를 새로 측정하지 않으며 기존 측정 근거는 포트폴리오의 블로그 링크로 연결합니다.
-
-## 원본 UI 연결
-
-`LocalExerciseCard.tsx`는 로컬 운동·세트의 임시 ID를 원본 `ExerciseCard.tsx`의 숫자 ID props에 연결합니다. 화면 스타일을 재작성하지 않고 원본 카드·헤더를 사용합니다. 입력·완료·세트 추가·삭제는 기존 공개 예제의 로컬 저장 함수로 처리합니다.
-
-## 진행 중 운동 복귀 코드
-
-[ActiveSessionFAB 원본 전체](../../src/widgets/floating/ActiveSessionFAB.tsx)에서 표시 조건, 경과 시간 갱신, 복귀 atom·localStorage·planId 순서와 UI를 확인할 수 있습니다. [AppShell의 실행 경계](APP_SHELL.md#activesessionfab-원본-전체와-실행-경계)는 원본 파일과 별도로 구분합니다.
+스토리지 예외 처리·최신 큐 하나 보관 등 원본의 정책을 유지합니다. 여러 탭·서버 중복 저장 멱등성·무제한 기록 보존은 보장하지 않습니다. 플랜 반영 실패에 대한 별도 큐도 없습니다. 가상 서버 데이터는 메모리에만 있고 실제 DB·푸시로 연결되지 않습니다.

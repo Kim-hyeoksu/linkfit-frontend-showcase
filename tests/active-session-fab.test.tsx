@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ActiveSessionFAB } from "@/widgets/floating/ActiveSessionFAB";
 import { sessionReturnUrlAtom } from "@/entities/session/model/sessionAtoms";
 import { ActiveSessionFABBoundary } from "@/widgets/floating/ActiveSessionFABBoundary";
-import { createDemoSession } from "@/features/session-control/model/demoSession";
+import { createDemoSession } from "./fixtures/session";
 import { saveLocalSession } from "@/entities/session/model/localSessionStorage";
 
 const navigation = vi.hoisted(() => ({ pathname: "/community", push: vi.fn() }));
@@ -36,7 +36,7 @@ it("진행 중 기록이 있어도 서버 HTML과 첫 브라우저 렌더를 일
 });
 
 it("손상된 로컬 기록 때문에 공통 셸 전체가 중단되지 않음", () => {
-  localStorage.setItem("showcase_local_session_data", "invalid-json");
+  localStorage.setItem("local_session_data", "invalid-json");
   render(<Provider><ActiveSessionFABBoundary /></Provider>);
   expect(screen.queryByRole("button", { name: /RUNNING/ })).toBeNull();
 });
@@ -51,7 +51,7 @@ it.each([
   saveLocalSession(createDemoSession());
   const store = createStore();
   store.set(sessionReturnUrlAtom, atomUrl);
-  if (legacyUrl !== null) localStorage.setItem("sessionReturnUrl", legacyUrl);
+  if (legacyUrl !== null && !atomUrl) localStorage.setItem("sessionReturnUrl", legacyUrl);
   render(<Provider store={store}><ActiveSessionFAB /></Provider>);
   fireEvent.click(screen.getByRole("button", { name: /RUNNING/ }));
   expect(navigation.push).toHaveBeenCalledWith(expected);

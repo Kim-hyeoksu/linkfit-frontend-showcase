@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+import { Provider } from "jotai";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useSessionLogic } from "@/widgets/plan/model/useSessionLogic";
+import { normalizeExercises } from "@/widgets/plan/model/normalize";
+import { loadLocalSession } from "@/entities/session/model/localSessionStorage";
+import { getSyncQueueStatus } from "@/entities/session/model/syncQueue";
+import type { PlanDetailDto } from "@/entities/plan/model/types";
+import { ToastProvider } from "@/shared/ui/toast";
+
+const mocked = vi.hoisted(() => ({ sync: vi.fn(), plan: vi.fn(), params: { planId: "101" }, search: new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ useParams: () => mocked.params, useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => mocked.search }));
+vi.mock("@/features/session-control", () => ({ syncSession: mocked.sync }));
+vi.mock("@/entities/plan", async (original) => ({ ...await original<object>(), updatePlan: mocked.plan }));
+const plan: PlanDetailDto = { id: 101, userId: 1, programId: 10, programName: "가상 프로그램", programType: "PERSONAL", day: 1, weekDay: 1, weekNumber: 1, title: "전신 스트렝스", createdAt: "2026-01-01", exerciseCount: 1, totalVolume: 800,
+  exercises: [{ exerciseId: 1, exerciseName: "스쿼트", bodyPart: "legs", exerciseImagePath: "", orderIndex: 0, targetSets: 2, targetReps: 10, targetWeight: 40, targetRestSeconds: 60, sets: [1,2].map((id) => ({ id, setOrder: id, reps: 10, weight: 40, restSeconds: 60 })) }] };
+const initial = normalizeExercises(plan);
+const clients: QueryClient[] = [];
+function mount() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); clients.push(client);
+  const view = renderHook(() => useSessionLogic(plan, initial), { wrapper: ({ children }) => <QueryClientProvider client={client}><Provider><ToastProvider>{children}</ToastProvider></Provider></QueryClientProvider> });
+  return { ...view, client };
+}
+beforeEach(() => { localStorage.clear(); mocked.sync.mockReset().mockResolvedValue({ id: 1000 }); mocked.plan.mockReset().mockResolvedValue({}); vi.spyOn(console, "log").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}); });
+afterEach(() => { cleanup(); clients.splice(0).forEach((client) => client.clear()); vi.restoreAllMocks(); });
+
+describe("원본 useSessionLogic 실행", () => {
+  it("운동 시작·값 편집·세트 완료는 로컬 저장, 훅 재진입 시 복원", async () => {
+    const view = mount();
+    await act(async () => view.result.current.handleStartWorkout());
+    await waitFor(() => expect(view.result.current.isSessionStarted).toBe(true));
+    const exercise = view.result.current.exercises[0];
+    act(() => view.result.current.handleUpdateSet(exercise.sessionExerciseId, exercise.sets[0].id, { weight: 75, reps: 8 }));
+    await act(async () => view.result.current.toggleSetCompletion(exercise.sessionExerciseId, view.result.current.exercises[0].sets[0]));
+    expect(loadLocalSession()?.exercises[0].sets[0]).toMatchObject({ weight: 75, reps: 8, status: "COMPLETED" });
+    expect(mocked.sync).not.toHaveBeenCalled();
+    view.unmount();
+    const restored = mount();
+    await waitFor(() => expect(restored.result.current.isSessionStarted).toBe(true));
+    expect(restored.result.current.exercises[0].sets[0].weight).toBe(75);
+    expect(restored.result.current.exercises[0].sets[0].status).toBe("COMPLETED");
+  });
+
+  it("종료 시 기록 전송·플랜 반영·캐시 무효화·로컬 정리", async () => {
+    const view = mount();
+    view.client.setQueryData(["exercise", "list"], []);
+    await act(async () => view.result.current.handleStartWorkout());
+    await act(async () => { await view.result.current.handleSave(); });
+    expect(mocked.sync).toHaveBeenCalledTimes(1);
+    expect(mocked.plan).toHaveBeenCalledTimes(1);
+    expect(view.client.getQueryState(["exercise", "list"])?.isInvalidated).toBe(true);
+    expect(view.client.getQueryData(["sessions", "current"])).toBeNull();
+    expect(loadLocalSession()).toBeNull();
+  });
+
+  it("동기화 실패는 원본 큐로 이동하고 플랜 반영은 시도", async () => {
+    mocked.sync.mockRejectedValueOnce(new Error("offline"));
+    const view = mount();
+    await act(async () => view.result.current.handleStartWorkout());
+    await act(async () => { await view.result.current.handleSave(); });
+    expect(getSyncQueueStatus().pending).toBe(1);
+    expect(getSyncQueueStatus().items[0].sessionData.status).toBe("COMPLETED");
+    expect(mocked.plan).toHaveBeenCalledTimes(1);
+    expect(loadLocalSession()).toBeNull();
+  });
+
+  it("삭제 세트는 로컬에서 삭제 표시 후 화면에서 제외", async () => {
+    const view = mount();
+    await act(async () => view.result.current.handleStartWorkout());
+    const exercise = view.result.current.exercises[0];
+    await act(async () => view.result.current.handleDeleteSet(exercise.sessionExerciseId, exercise.sets[0].id));
+    expect(loadLocalSession()?.exercises[0].sets[0].isDeleted).toBe(true);
+    expect(view.result.current.exercises[0].sets).toHaveLength(1);
+  });
+});

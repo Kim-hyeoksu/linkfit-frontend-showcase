@@ -3,7 +3,9 @@ import { NextRequest } from "next/server";
 async function forward(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const backend = process.env.API_SERVER_URL;
+  const workout = /^(?:\/api\/plans\/[1-9]\d*|\/api\/exercises(?:\/[1-9]\d*(?:\/(?:history|preferences))?)?|\/api\/sessions(?:\/(?:sync|[1-9]\d*))?|\/api\/showcase\/(?:controls|reset))$/.test(pathname);
   const allowed =
+    (workout && ["GET", "POST", "PUT", "PATCH", "DELETE"].includes(request.method)) ||
     (request.method === "GET" && (pathname === "/api/users/me" || pathname === "/api/posts" || /^\/api\/posts\/[1-9]\d*(?:\/comments)?$/.test(pathname))) ||
     (request.method === "POST" && (pathname === "/api/auth/refresh" || /^\/api\/matchings\/100[1-3]\/(?:accept|reject)$/.test(pathname))) ||
     (request.method === "PATCH" && /^\/api\/trainers\/trainees\/50[1-3]\/matching-info$/.test(pathname));
@@ -18,7 +20,7 @@ async function forward(request: NextRequest) {
   try {
     const response = await fetch(new URL(pathname + request.nextUrl.search, backend), {
       method: request.method, headers,
-      body: ["POST", "PATCH"].includes(request.method) ? await request.text() : undefined,
+      body: ["POST", "PUT", "PATCH", "DELETE"].includes(request.method) ? await request.text() : undefined,
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10_000),
     });
     return new Response(response.status === 204 ? null : await response.text(), { status: response.status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -31,3 +33,6 @@ export const GET = forward;
 export const POST = forward;
 
 export const PATCH = forward;
+
+export const PUT = forward;
+export const DELETE = forward;

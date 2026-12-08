@@ -1,8 +1,5 @@
-"use client";
-
-import { Provider } from "jotai";
-import { SessionDemo } from "@/features/session-control/ui/SessionDemo";
+import { redirect } from "next/navigation";
 
 export default function SessionsPage() {
-  return <Provider><SessionDemo /></Provider>;
+  redirect("/workout/plans/101");
 }

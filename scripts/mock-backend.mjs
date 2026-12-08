@@ -1,9 +1,11 @@
+import { createWorkoutBackend } from "./workout-backend.mjs";
 import { createServer } from "node:http";
 
 const userIds = { alice: 1, bob: 2, incomplete: 3, outage: 4 };
 
 export async function startMockBackend() {
   const requests = [];
+  const workout = createWorkoutBackend();
   const matchings = new Map();
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, "http://localhost");
@@ -11,7 +13,9 @@ export async function startMockBackend() {
     const send = (status, data) => {
       response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
       response.end(JSON.stringify(data));
+      return true;
     };
+    if (await workout(request, url, send)) return;
     if (url.pathname === "/api/auth/refresh" && request.method === "POST") {
       const name = request.headers.cookie?.match(/(?:^|;\s*)refreshToken=demo-refresh-(\w+)/)?.[1];
       if (!name || !(name in userIds)) return send(401, { message: "만료된 데모 인증" });
