@@ -5,31 +5,31 @@ import { SERVICE_LINKS } from "@/shared/config/serviceLinks";
 
 const cases = [
   {
-    number: "00",
+    number: "01",
     title: "운동 기록의 로컬 편집·복원",
     href: "/workout/plans/101",
     body: "임시 ID·삭제 표시로 기록을 편집하고 새로고침으로 복원합니다. 종료 시 일괄 전송과 실패 후 재전송을 확인합니다.",
   },
   {
-    number: "01",
-    title: "목록·상세 SSR과 사용자별 캐시",
+    number: "02",
+    title: "커뮤니티 SSR과 좋아요 낙관적 업데이트",
     href: "/login",
-    body: "서버 인증 후 목록·상세·댓글을 HTML에 포함합니다. 병렬 조회와 하이드레이션, 사용자별 캐시 경계를 확인합니다.",
+    body: "목록·상세·댓글을 서버에서 조회해 첫 화면에 표시합니다. 같은 화면에서 좋아요 선반영과 실패 시 복원, 사용자별 캐시를 확인합니다.",
   },
   {
-    number: "02",
+    number: "03",
     title: "실패한 위젯만 다시 시도",
     href: "/async-boundary",
     body: "Suspense와 QueryErrorResetBoundary를 결합해 로딩·오류 처리를 화면의 데이터 로직에서 분리합니다.",
   },
   {
-    number: "03",
+    number: "04",
     title: "차트를 독립 모듈로 로딩",
     href: "/visualization",
     body: "Chart.js 등록과 브라우저 전용 줌 플러그인을 별도 컴포넌트에 두고 dynamic import로 불러옵니다.",
   },
   {
-    number: "04",
+    number: "05",
     title: "웹뷰 제스처와 네이티브 수신",
     href: "/workout/plans/101",
     body: "실제 카드 드래그·클릭 억제와 DRAG_START·END 메시지, 네이티브 스크롤·새로고침 제어 정책을 확인합니다.",
@@ -112,8 +112,8 @@ export default function HomePage() {
       <section className="note">
         <h2>나머지 사례는 소스로 확인할 수 있습니다</h2>
         <p>
-          토큰 갱신 요청 조정, 낙관적 업데이트, useFunnel은
-          README의 읽기 순서를 따라 살펴보세요.
+          토큰 갱신 요청 조정과 useFunnel은 README의 읽기 순서를 따라
+          살펴보세요.
         </p>
       </section>
     </>

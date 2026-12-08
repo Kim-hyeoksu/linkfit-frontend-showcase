@@ -23,7 +23,7 @@ async function readBody(request) {
 export function createWorkoutBackend() {
   const states = new Map();
   return async (request, url, send) => {
-    if (!/^\/api\/(?:plans(?:\/|$)|exercises(?:\/|$)|sessions(?:\/|$)|showcase(?:\/|$))/.test(url.pathname)) return false;
+    if (!/^\/api\/(?:plans(?:\/|$)|exercises(?:\/|$)|sessions(?:\/|$)|showcase\/(?:controls|reset)$)/.test(url.pathname)) return false;
     const key = request.headers.cookie?.match(/(?:^|;\s*)refreshToken=demo-refresh-(\w+)/)?.[1] ?? "guest";
     if (!states.has(key)) states.set(key, createState());
     const state = states.get(key);

@@ -1,46 +1,138 @@
 /**
- * 커뮤니티 게시글 모델 인터페이스
+ * 게시글 카테고리
  */
-export interface CommunityPost {
+export type PostCategory =
+  | "ALL"
+  | "NOTICE"
+  | "WORKOUT"
+  | "DIET"
+  | "FREE"
+  | "QUESTION";
+
+/**
+ * 게시글 작성자 정보
+ */
+export interface PostAuthor {
   id: number;
-  title: string;
+  name: string;
+  profileImageUrl: string | null;
+}
+
+/**
+ * 게시글
+ */
+export interface Post {
+  id: number;
+  author: PostAuthor;
+  category: PostCategory;
   content: string;
-  author: string;
-  isLiked: boolean;
+  imageUrl: string | null;
   likeCount: number;
   commentCount: number;
+  isLiked: boolean;
+  isNotice: boolean;
+  isAuthor: boolean;
   createdAt: string;
+  updatedAt?: string;
 }
 
 /**
- * 게시글 상세 데이터 구조
+ * 게시글 목록 응답 (페이징)
  */
-export interface PostDetail extends CommunityPost {
-  images?: string[];
+export interface PostListResponse {
+  content: Post[];
+  pageable: {
+    pageNumber: number;
+    pageSize: number;
+    sort: {
+      sorted: boolean;
+      unsorted: boolean;
+      empty: boolean;
+    };
+    offset: number;
+    paged: boolean;
+    unpaged: boolean;
+  };
+  totalElements: number;
+  totalPages: number;
+  last: boolean;
+  size: number;
+  number: number;
+  sort: {
+    sorted: boolean;
+    unsorted: boolean;
+    empty: boolean;
+  };
+  numberOfElements: number;
+  first: boolean;
+  empty: boolean;
 }
 
 /**
- * 무한 스크롤 목록 페이지 데이터 구조
+ * 게시글 작성 요청
  */
-export interface PostsPage {
-  content: CommunityPost[];
-  pageNumber: number;
-  pageSize: number;
-  isLast: boolean;
+export interface CreatePostRequest {
+  category: Exclude<PostCategory, "ALL">;
+  content: string;
+  imageUrl?: string;
 }
 
 /**
- * TanStack Query useInfiniteQuery 캐시 구조
+ * 게시글 수정 요청
  */
-export interface InfinitePostsData {
-  pages: PostsPage[];
-  pageParams: number[];
+export interface UpdatePostRequest {
+  category: Exclude<PostCategory, "ALL">;
+  content: string;
+  imageUrl?: string;
 }
 
 /**
- * 낙관적 업데이트 롤백용 컨텍스트 스냅샷
+ * 댓글 작성자 정보
  */
-export interface OptimisticLikeContext {
-  previousDetail?: PostDetail;
-  previousPosts?: [readonly unknown[], unknown][];
+export interface CommentAuthor {
+  id: number;
+  name: string;
+  profileImageUrl: string | null;
+}
+
+/**
+ * 댓글
+ */
+export interface Comment {
+  id: number;
+  author: CommentAuthor;
+  content: string;
+  parentId?: number | null;
+  replyCount?: number;
+  createdAt: string;
+  updatedAt?: string;
+  isAuthor: boolean;
+}
+
+/**
+ * 댓글 목록 응답 (페이징)
+ */
+export interface CommentListResponse {
+  content: Comment[];
+  totalElements: number;
+  pageable?: {
+    pageNumber: number;
+    pageSize: number;
+  };
+}
+
+/**
+ * 댓글 작성 요청
+ */
+export interface CreateCommentRequest {
+  content: string;
+  parentId?: number;
+}
+
+/**
+ * 좋아요 토글 응답
+ */
+export interface ToggleLikeResponse {
+  isLiked: boolean;
+  likeCount: number;
 }

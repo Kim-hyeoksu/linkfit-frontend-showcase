@@ -15,12 +15,12 @@
 | **운동 기록 편집·복원·종료** | [PlanClient](src/widgets/plan/ui/PlanClient.tsx) → [useSessionLogic](src/widgets/plan/model/useSessionLogic.ts) → [로컬 저장](src/entities/session/model/localSessionStorage.ts) → [동기화 API](src/features/session-control/api/syncSession.ts) | [실제 훅 테스트](tests/session-workflow.test.tsx) · [설명](docs/cases/SESSION_SYNC.md) |
 | **실패 기록 재전송** | [원본 큐](src/entities/session/model/syncQueue.ts) → [SessionInitializer](src/features/session/ui/SessionInitializer.tsx) · [SyncPromptModal](src/features/session/ui/SyncPromptModal.tsx) | [큐 테스트](tests/sync-queue.test.ts) |
 | **드래그·웹뷰 상호작용** | [PlanClient 내부 ReorderableExerciseItem](src/widgets/plan/ui/PlanClient.tsx) → [원본 ExerciseCard](src/entities/exercise/ui/ExerciseCard.tsx) → [웹뷰 브리지](src/shared/utils/webview-bridge.ts) → [네이티브 App](native/App.tsx) | [브리지 테스트](tests/webview-bridge.test.ts) · [설명](docs/cases/WEBVIEW_GESTURES.md) |
-| **커뮤니티 목록·상세 SSR** | [목록 페이지](src/app/community/page.tsx) · [상세 페이지](src/app/community/[id]/page.tsx) → [병렬 로더](src/entities/community/api/getPostDetail.server.ts) → [쿼리](src/entities/community/api/detailQueries.ts) | [병렬 로더 테스트](tests/community-detail-server.test.ts) · [캐시 테스트](tests/community-detail.test.tsx) · [설명](docs/cases/COMMUNITY_SSR.md) |
+| **커뮤니티 SSR·좋아요 낙관적 업데이트** | [목록 페이지](src/app/community/page.tsx) · [상세 페이지](src/app/community/[id]/page.tsx) → [서버 조회](src/entities/community/api/getPostDetail.server.ts) → [원본 쿼리](src/entities/community/api/queries.ts) | [병렬 로더 테스트](tests/community-detail-server.test.ts) · [캐시 테스트](tests/community-detail.test.tsx) · [설명](docs/cases/COMMUNITY_SSR.md) |
 | **원본 공통 셸** | [CommunitySession](src/features/auth/ui/CommunitySession.tsx) → [AppShell](src/widgets/app-shell/ui/AppShell.tsx) → [ActiveSessionFAB](src/widgets/floating/ActiveSessionFAB.tsx) | [셸 테스트](tests/community-session.test.tsx) · [설명](docs/cases/APP_SHELL.md) |
 | **시각화 모듈 분리** | [dynamic import](src/app/visualization/page.tsx) → [ExerciseHistoryChart](src/widgets/exercise/ui/ExerciseHistoryChart.tsx) | [설명](docs/cases/VISUALIZATION.md) |
 | **위젯 오류 복구** | [AsyncBoundary](src/shared/ui/AsyncBoundary.tsx) → [사용 화면](src/app/async-boundary/page.tsx) | [테스트](tests/async-boundary.test.tsx) |
 
-실행 없이 위 코드와 테스트를 읽어도 됩니다. 관심 사례의 설명 → 화면·훅 → 테스트 순서로 확인합니다. 추가 사례: [낙관적 업데이트](src/entities/community/api/optimisticLike.ts) · [401 요청 조정](src/shared/api/axios.ts) · [useFunnel](src/shared/hooks/useFunnel.tsx).
+실행 없이 위 코드와 테스트를 읽어도 됩니다. 관심 사례의 설명 → 화면·훅 → 테스트 순서로 확인합니다. 추가 사례: [좋아요 낙관적 업데이트](src/entities/community/api/queries.ts) · [401 요청 조정](src/shared/api/axios.ts) · [useFunnel](src/shared/hooks/useFunnel.tsx).
 
 ## 직접 실행
 
@@ -38,11 +38,15 @@ npm run dev
 | `/` | 앱·웹 링크, 사례 선택, ‘가상 서버 설정’에서 세션 저장 실패 켜기·끄기 |
 | `/workout/plans/101` | 원본 화면의 운동 시작 → 입력·완료·세트 추가/삭제 → 새로고침 → 운동 종료·기록 저장 |
 | 같은 운동 화면의 수정 모드 | 운동 추가·필터·운동 생성·기본값 변경·드래그 순서 변경·수정 저장 |
-| `/login` → `/community` → 게시글 | 가상 A·B 로그인, 최초 HTML·캐시 격리·댓글만 갱신 |
+| `/login` → `/community` → 게시글 | 가상 A·B 로그인, SSR·무한 스크롤·좋아요·댓글·답글·삭제 |
 | `/visualization` | 차트 열기, 모듈 로딩·줌 확인 |
 | `/async-boundary` | 첫 요청 실패 후 위젯 재시도 |
 
 이전 `/sessions`·`/gestures` 주소는 원본 운동 화면으로 이동합니다. 실제 운동 기록과 드래그는 같은 원본 화면에 있습니다.
+
+### 좋아요 선반영·실패 복원
+
+가상 사용자로 로그인한 뒤 커뮤니티 목록·상세 하단의 ‘좋아요 재현 설정’에서 **좋아요 응답 1초 지연**과 **좋아요 실패 시뮬레이션**을 켜고 끌 수 있습니다. 커뮤니티의 실제 하트 UI에서 응답 전 선반영·실패 후 복원을 확인합니다. 고정 지연은 재현용이며 운영 성능 수치가 아닙니다. [구현과 확인 순서](docs/cases/OPTIMISTIC_LIKE.md).
 
 ### 실패·재전송 확인
 
@@ -62,10 +66,10 @@ npm run build
 npm run test:ssr
 ```
 
-테스트는 실제 세션 훅·큐·브리지와 SSR·인증·캐시 경계를 검증합니다. `test:ssr`는 빌드된 앱·가상 서버를 함께 실행합니다. 기본 3175 포트는 `SSR_TEST_PORT`로 변경합니다. 프로덕션 실행은 빌드 후 `npm start`입니다.
+테스트는 실제 세션 훅·큐·브리지와 원본 커뮤니티의 SSR·캐시·좋아요·댓글 변경을 검증합니다. `test:ssr`는 빌드된 앱·가상 서버를 함께 실행합니다. 기본 3175 포트는 `SSR_TEST_PORT`로 변경합니다. 프로덕션 실행은 빌드 후 `npm start`입니다.
 
 브라우저에서는 운동 기록·실제 드래그를 확인할 수 있지만 iOS·Android 스크롤 제스처와 Live Activity는 기기에서 별도로 검증해야 합니다. 네이티브 수신 코드는 [native/App.tsx](native/App.tsx)에 있으며, 이 저장소는 모바일 빌드 프로젝트 전체를 제공하지 않습니다. 브라우저에서 네이티브 브리지 부재 로그가 나올 수 있습니다.
 
-가상 서버 데이터는 프로세스 메모리에 있으며 재시작 시 초기화됩니다. 실제 계정·DB·푸시 전송과 분리돼 있습니다. SSR과 차트는 해당 사례를 검토할 범위로 구성했으며 서비스 전체 화면을 이식한 것은 아닙니다. 성능 측정 자료는 포트폴리오의 각 기술 블로그 링크를 참고합니다.
+가상 서버 데이터는 프로세스 메모리에 있으며 재시작 시 초기화됩니다. 실제 계정·DB·푸시 전송과 분리돼 있습니다. 커뮤니티 목록·상세는 원본 화면·쿼리를 사용하며, 게시글 작성·수정은 안내 화면입니다. 댓글 삭제 수량을 보정한 두 파일은 SOURCE_MAP에 명시했습니다. 차트는 해당 사례를 검토할 범위로 구성했으며 서비스 전체를 이식한 것은 아닙니다. 성능 측정 자료는 포트폴리오의 각 기술 블로그 링크를 참고합니다.
 
 [스토어 배지 출처](public/badges/README.md)

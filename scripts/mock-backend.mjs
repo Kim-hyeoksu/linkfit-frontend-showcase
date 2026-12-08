@@ -1,3 +1,4 @@
+import { createCommunityBackend } from "./community-backend.mjs";
 import { createWorkoutBackend } from "./workout-backend.mjs";
 import { createServer } from "node:http";
 
@@ -6,6 +7,7 @@ const userIds = { alice: 1, bob: 2, incomplete: 3, outage: 4 };
 export async function startMockBackend() {
   const requests = [];
   const workout = createWorkoutBackend();
+  const community = createCommunityBackend();
   const matchings = new Map();
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, "http://localhost");
@@ -21,13 +23,18 @@ export async function startMockBackend() {
       if (!name || !(name in userIds)) return send(401, { message: "만료된 데모 인증" });
       return send(200, { accessToken: `demo-access-${name}` });
     }
+    if (url.pathname === "/api/showcase/community-controls") {
+      const actor = request.headers.cookie?.match(/(?:^|;\s*)refreshToken=demo-refresh-(\w+)/)?.[1];
+      if (!actor || !(actor in userIds)) return send(401, { message: "가상 사용자 로그인 필요" });
+      await community(request, url, send, { name: actor, id: userIds[actor] }); return;
+    }
     const name = request.headers.authorization?.match(/^Bearer demo-access-(\w+)$/)?.[1];
     if (!name || !(name in userIds)) return send(401, { message: "인증 필요" });
     if (url.pathname === "/api/users/me") {
       return send(200, {
         userType: name === "bob" ? "TRAINER" : "TRAINEE",
         id: userIds[name], name: name === "alice" ? "사용자 A" : name === "bob" ? "사용자 B" : name,
-        gender: name === "incomplete" ? null : "MALE", birthDate: "1995-01-01", exerciseLevel: "MIDDLE",
+        profileImage: "/images/common/icon/app-icon.png", gender: name === "incomplete" ? null : "MALE", birthDate: "1995-01-01", exerciseLevel: "MIDDLE",
       });
     }
     const matchingRoute = url.pathname.match(/^\/api\/matchings\/(100[1-3])\/(accept|reject)$/);
@@ -58,36 +65,7 @@ export async function startMockBackend() {
         return send(200, matching);
       } catch { return send(400, { message: "잘못된 데모 입력" }); }
     }
-    const makePosts = () => Array.from({ length: 24 }, (_, index) => ({
-      id: userIds[name] * 100 + index,
-      content: `${name === "alice" ? "A" : "B"}의 가상 운동 기록 ${index + 1}`,
-      author: { id: userIds[name], name: `데모 ${name}` },
-      category: index % 2 === 0 ? "WORKOUT" : "FREE",
-      createdAt: "2026-01-01T00:00:00Z",
-    }));
-    const detailMatch = url.pathname.match(/^\/api\/posts\/(\d+)(\/comments)?$/);
-    if (detailMatch) {
-      if (name === "outage") return send(503, { message: "모의 백엔드 장애" });
-      const postId = Number(detailMatch[1]);
-      const index = postId % 100;
-      if (![1, 2].includes(Math.floor(postId / 100)) || index >= 24) return send(404, { message: "가상 게시글 없음" });
-      const post = { ...makePosts()[index], id: postId };
-      if (!detailMatch[2]) return send(200, post);
-      const comments = Array.from({ length: 3 }, (_, index) => ({
-        id: postId * 10 + index,
-        content: `${name === "alice" ? "A" : "B"}의 가상 댓글 ${index + 1}`,
-        author: post.author, createdAt: post.createdAt,
-      }));
-      return send(200, { content: comments, number: 0, totalElements: comments.length, last: true });
-    }
-    if (url.pathname === "/api/posts") {
-      if (name === "outage") return send(503, { message: "모의 백엔드 장애" });
-      const category = url.searchParams.get("category") ?? "ALL";
-      const page = Math.max(0, Number(url.searchParams.get("page")) || 0);
-      const size = Math.max(1, Math.min(20, Number(url.searchParams.get("size")) || 20));
-      const all = makePosts().filter((post) => category === "ALL" || post.category === category);
-      return send(200, { content: all.slice(page * size, (page + 1) * size), number: page, last: (page + 1) * size >= all.length });
-    }
+    if (await community(request, url, send, { name, id: userIds[name] })) return;
     return send(404, { message: "모의 API 없음" });
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));

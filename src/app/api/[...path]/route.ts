@@ -3,8 +3,10 @@ import { NextRequest } from "next/server";
 async function forward(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const backend = process.env.API_SERVER_URL;
-  const workout = /^(?:\/api\/plans\/[1-9]\d*|\/api\/exercises(?:\/[1-9]\d*(?:\/(?:history|preferences))?)?|\/api\/sessions(?:\/(?:sync|[1-9]\d*))?|\/api\/showcase\/(?:controls|reset))$/.test(pathname);
+  const workout = /^(?:\/api\/plans\/[1-9]\d*|\/api\/exercises(?:\/[1-9]\d*(?:\/(?:history|preferences))?)?|\/api\/sessions(?:\/(?:sync|[1-9]\d*))?|\/api\/showcase\/(?:controls|reset|community-controls))$/.test(pathname);
+  const community = /^\/api\/posts(?:\/[1-9]\d*(?:\/(?:likes|comments)(?:\/[1-9]\d*(?:\/replies)?)?)?)?$/.test(pathname);
   const allowed =
+    (community && ["GET", "POST", "DELETE"].includes(request.method)) ||
     (workout && ["GET", "POST", "PUT", "PATCH", "DELETE"].includes(request.method)) ||
     (request.method === "GET" && (pathname === "/api/users/me" || pathname === "/api/posts" || /^\/api\/posts\/[1-9]\d*(?:\/comments)?$/.test(pathname))) ||
     (request.method === "POST" && (pathname === "/api/auth/refresh" || /^\/api\/matchings\/100[1-3]\/(?:accept|reject)$/.test(pathname))) ||

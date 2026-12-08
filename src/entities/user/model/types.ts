@@ -1,4 +1,5 @@
 export interface User {
+  profileImage?: string | null;
   userType: "TRAINER" | "TRAINEE" | "HEALTH_MASTER";
   id: number;
   name: string;

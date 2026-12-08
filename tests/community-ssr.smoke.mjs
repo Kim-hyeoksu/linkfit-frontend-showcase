@@ -82,7 +82,7 @@ try {
   for (const id of ["0", "-1", "invalid", "1.5"]) assert.equal((await request(`/community/${id}`, "alice")).status, 404);
   assert.equal(backend.requests.length, invalidStart);
   assert.equal((await request("/community/999", "alice")).status, 404);
-  assert((await (await request("/community/100", "outage")).text()).includes("커뮤니티를 불러오지 못했습니다"));
+  assert((await (await request("/community/100", "outage")).text()).includes("커뮤니티에 연결하지 못했습니다."));
   for (const [name, target] of [["expired", "/login"], ["incomplete", "/onboarding"]]) {
     const response = await request("/community/100", name);
     assert.equal(response.status, 307);
@@ -95,7 +95,7 @@ try {
     assert.equal(response.status, 307);
     assert.equal(new URL(response.headers.get("location"), base).pathname, path);
   }
-  assert((await (await request("/community", "outage")).text()).includes("커뮤니티를 불러오지 못했습니다"));
+  assert((await (await request("/community", "outage")).text()).includes("커뮤니티에 연결하지 못했습니다."));
   console.log("PASS 만료·프로필 미완성·백엔드 장애 분기");
 
   const refresh = await request("/api/auth/refresh", "alice", { method: "POST" });
@@ -109,8 +109,35 @@ try {
   assert.equal(detailProxy.status, 200);
   assert.equal((await detailProxy.json()).id, 100);
   assert.equal(commentsProxy.status, 200);
-  assert.equal((await commentsProxy.json()).totalElements, 3);
+  assert.equal((await commentsProxy.json()).totalElements, 2);
   console.log("PASS 브라우저용 프록시의 인증 갱신·다음 페이지·상세·댓글 조회");
+
+  const jsonHeaders = { Authorization: `Bearer ${token.accessToken}`, "Content-Type": "application/json" };
+  const createdCommentResponse = await request("/api/posts/100/comments", "alice", { method: "POST", headers: jsonHeaders, body: JSON.stringify({ content: "새 가상 댓글" }) });
+  assert.equal(createdCommentResponse.status, 200);
+  const createdComment = await createdCommentResponse.json();
+  const replyResponse = await request("/api/posts/100/comments", "alice", { method: "POST", headers: jsonHeaders, body: JSON.stringify({ content: "새 가상 답글", parentId: createdComment.id }) });
+  assert.equal(replyResponse.status, 200);
+  const replyList = await request(`/api/posts/100/comments/${createdComment.id}/replies`, "alice", { headers: jsonHeaders });
+  assert.equal((await replyList.json()).length, 1);
+  const forbiddenComment = await request("/api/posts/100/comments/1001", "alice", { method: "DELETE", headers: jsonHeaders });
+  assert.equal(forbiddenComment.status, 403);
+  assert.equal((await request(`/api/posts/100/comments/${createdComment.id}`, "alice", { method: "DELETE", headers: jsonHeaders })).status, 204);
+  const afterDelete = await (await request("/api/posts/100/comments", "alice", { headers: jsonHeaders })).json();
+  assert.equal(afterDelete.totalElements, 2);
+  assert.equal((await request("/api/posts/101", "alice", { method: "DELETE", headers: jsonHeaders })).status, 403);
+  assert.equal((await request("/api/posts/122", "alice", { method: "DELETE", headers: jsonHeaders })).status, 204);
+  assert.equal((await request("/api/posts/122", "alice", { headers: jsonHeaders })).status, 404);
+  const configResponse = await request("/api/showcase/community-controls", "alice", { method: "PUT", headers: jsonHeaders, body: JSON.stringify({ failLike: true, likeDelayMs: 0 }) });
+  assert.equal(configResponse.status, 200);
+  assert.equal((await request("/api/posts/100/likes", "alice", { method: "POST", headers: jsonHeaders })).status, 503);
+  await request("/api/showcase/community-controls", "alice", { method: "PUT", headers: jsonHeaders, body: JSON.stringify({ failLike: false, likeDelayMs: 0 }) });
+  const liked = await request("/api/posts/100/likes", "alice", { method: "POST", headers: jsonHeaders });
+  assert.deepEqual(await liked.json(), { isLiked: true, likeCount: 1 });
+  const likedDetail = await (await request("/api/posts/100", "alice", { headers: jsonHeaders })).json();
+  assert.equal(likedDetail.isLiked, true);
+  assert.equal((await (await request("/api/posts/100", "bob", { headers: { Authorization: "Bearer demo-access-bob" } })).json()).isLiked, false);
+  console.log("PASS 원본 좋아요·댓글·답글·부모 삭제·작성자 권한·사용자별 상태 격리");
 
   const trainerRefresh = await request("/api/auth/refresh", "bob", { method: "POST" });
   const trainerToken = await trainerRefresh.json();

@@ -9,6 +9,7 @@ Root Providers: QueryClient → Jotai → Toast
       ├─ main → HydrationBoundary → 목록 또는 상세 화면
       ├─ ActiveSessionFABBoundary (공개용) → ActiveSessionFAB (원본 전체)
       ├─ BottomNavBar
+      ├─ CommunityMockControls (공개용 좋아요 재현 설정)
       └─ Suspense → GlobalMatchingModal
 ```
 

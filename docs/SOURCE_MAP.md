@@ -7,7 +7,7 @@
 `linkfit-web`의 다음 파일은 내용 변경 없이 사용합니다.
 
 - `widgets/plan/ui/PlanClient.tsx`: 실제 화면과 내부 드래그 항목.
-- `widgets/plan/model/useSessionLogic.ts`, `usePlanLogic.ts`, `normalize.ts`.
+- `widgets/plan/model/useSessionLogic.ts`, `usePlanLogic.ts`, `normalize.ts`.배터릭
 - `entities/session/model/localSessionStorage.ts`, `sessionAtoms.ts`, `syncQueue.ts`, `types.ts`.
 - `entities/exercise/ui/ExerciseCard.tsx`, `ExerciseList.tsx`, `Timer.tsx`, `ExerciseHistoryBottomSheet.tsx`, 운동 타입·API·쿼리.
 - `features/session-control/api/syncSession.ts`, `deleteSession.ts`.
@@ -29,9 +29,20 @@
 - `ActiveSessionFABBoundary`는 기존 hydration 검증에 따라 마운트 후 원본 FAB를 표시합니다. 원본 파일을 재작성하지 않습니다.
 - 홈·서비스 접근 링크·가상 서버 설정·범위 밖 메뉴 안내는 검토 편의를 위한 코드입니다.
 
-## 기존 SSR·시각화 사례
+## 원본 커뮤니티 통합
 
-커뮤니티는 원본 인증·요청별 QueryClient·CommunitySession → AppShell → HydrationBoundary 구성을 유지합니다. 공개용 사용자·게시글·댓글 DTO와 화면은 해당 사례를 검토할 범위로 축소돼 있습니다. 상세의 병렬 조회는 로더로 분리했습니다. 작성·답글 등 서비스 전체 기능은 포함하지 않습니다.
+커뮤니티 페이지·목록·상세·댓글 스레드·포맷터와 entities/community의 API·쿼리·DTO를 연결했습니다. 원본 25개 파일 중 아래 두 파일의 삭제 수량 처리만 보정했습니다. 그 외 23개 파일은 원본과 바이트 단위로 동일합니다.
+
+- `app/community/[id]/CommunityDetail.tsx`: 최상위 댓글 페이지의 totalElements와 답글 포함 게시글 commentCount를 나눠 갱신.
+- `app/community/[id]/_components/utils/commentHelpers.ts`: 부모 삭제 시 미로딩 답글 수 반영.
+
+보정은 실제 백엔드 조회 계약과 두 개의 실패하는 회귀 테스트를 근거로 적용했습니다. 운영 원본은 수정하지 않았습니다. 상세한 근거는 [SSR 사례](cases/COMMUNITY_SSR.md)를 참고합니다.
+
+`scripts/community-backend.mjs`는 사용자별 가상 게시글·좋아요·댓글·답글·삭제·권한 응답을 제공합니다. 서버·클라이언트 모두 원본 queryKeys를 사용합니다. 별도 feed/detail 쿼리와 낙관적 업데이트 구현은 제거했습니다. 사용자 DTO에는 원본 상세 화면이 읽는 profileImage 필드를 추가했습니다. 아바타는 원본의 로컬 앱 아이콘을 가상 데이터로 제공합니다.
+
+원본 목록·상세의 좋아요가 같은 queries.ts에 있어 선반영·실패 복원도 함께 연결했습니다. AppShell의 CommunityMockControls는 커뮤니티 목록·상세 안에서 지연·503을 재현하는 설정 패널입니다. 원본 화면·쿼리 파일에는 도구를 삽입하지 않습니다. 게시글 작성·수정 페이지 전체는 이 단계의 범위 밖이며 안내 화면으로 연결합니다.
+
+## 시각화 사례
 
 차트는 원본 Chart.js 구현을 기반으로 독립 실행 높이를 조정했습니다. AsyncBoundary·ErrorBoundary는 원본 로직을 유지하고 설명 주석을 정리했습니다. 가상 서버·쿠키 로그인·테스트 실행기는 운영 서버를 요구하지 않도록 구성했습니다.
 
