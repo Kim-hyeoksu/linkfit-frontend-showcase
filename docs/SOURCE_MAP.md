@@ -75,15 +75,15 @@
 
 | 공개 파일 | 원본 | 처리 |
 | --- | --- | --- |
-| `src/widgets/app-shell/ui/AppShell.tsx` | 동일 경로 | 원본 실행 코드 유지 |
+| `src/widgets/app-shell/ui/AppShell.tsx` | 동일 경로 | 원본 구조 유지, FAB의 공개용 마운트 경계 호출을 이름으로 명시 |
 | `src/shared/ui/BottomNavBar.tsx` | 동일 경로 | 역할별 메뉴·경로·스타일 유지 |
 | `src/features/matching/ui/GlobalMatchingModal.tsx` | 동일 경로 | 원본 이벤트·모달·처리 흐름 유지, import 경로·공개 저장 키 조정 |
-| `src/widgets/floating/ActiveSessionFAB.tsx` | 동일 경로 | 원본 버튼·복귀 로직 유지, 로컬 저장·복귀 키 어댑터 사용 |
+| `src/widgets/floating/ActiveSessionFAB.tsx` | 동일 경로 | 원본 전체 파일과 바이트 단위로 동일. import·주석·저장 키·표시·시간·복귀·UI 모두 보존 |
 | `src/shared/ui/ConfirmModal.tsx`, `src/shared/ui/toast` | 동일 경로 | 원본 UI·동작 유지, 설명 주석 정리 |
 | `src/entities/user/api` | 동일 경로·queries.ts | 사용자 조회와 매칭 관련 API·쿼리만 추출 |
 | `src/app/providers.tsx` | 동일 경로 | Query·Jotai·Toast 중첩 유지, 서비스 초기화·FCM 제외 |
 
-`ActiveSessionFABBoundary`, `loadSessionForShell`, 가상 매칭 API와 범위 밖 화면 안내는 공개용 신규 코드입니다. [원본과 어댑터 차이](cases/APP_SHELL.md)를 참고합니다.
+`ActiveSessionFABBoundary`, session barrel의 데이터 연결, `loadSessionForShell`, 가상 매칭 API와 범위 밖 화면 안내는 공개용 신규 코드입니다. floating barrel은 원본과 경계를 각각 export하고, AppShell에서 경계 이름을 명시합니다. [원본과 어댑터 차이](cases/APP_SHELL.md)를 참고합니다.
 
 ### 기존 데모 코드
 

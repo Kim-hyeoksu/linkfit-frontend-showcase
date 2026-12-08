@@ -7,7 +7,7 @@ Root Providers: QueryClient → Jotai → Toast
 └─ CommunitySession key=user.id
    └─ AppShell userType=user.userType
       ├─ main → HydrationBoundary → 목록 또는 상세 화면
-      ├─ ActiveSessionFAB
+      ├─ ActiveSessionFABBoundary (공개용) → ActiveSessionFAB (원본 전체)
       ├─ BottomNavBar
       └─ Suspense → GlobalMatchingModal
 ```
@@ -17,12 +17,22 @@ Root Providers: QueryClient → Jotai → Toast
 ## 원본을 유지한 코드
 
 - `CommunitySession`: 사용자별 QueryClient 생성·사용자 캐시 초기화, Jotai 동기화, 사용자 변경 시 부모 캐시·메모리 토큰 정리.
-- `AppShell`: children·FAB·역할별 내비게이션·Suspense 안의 매칭 모달 구성.
+- `AppShell`: children·역할별 내비게이션·Suspense 안의 매칭 모달 구성 유지. FAB 호출은 공개용 경계 이름을 명시.
 - `BottomNavBar`: 사용자 역할별 항목과 활성 상태·원본 경로.
 - `GlobalMatchingModal`: URL·메시지 수신, 매칭 수락·거절, 회원 정보 설정 모달 연결.
 - `ConfirmModal`·Toast: 원본 UI와 동작.
 
-CommunitySession·AppShell·BottomNavBar는 원본과 import·주석을 제외한 실행 코드를 비교했습니다. 매칭 관련 쿼리·API 함수는 원본 모듈에서 필요한 함수만 추출했습니다. 사용자 타입은 예제에서 쓰는 필드만 남겼습니다.
+CommunitySession·BottomNavBar는 원본과 import·주석을 제외한 실행 코드가 동일합니다. ActiveSessionFAB는 원본 파일 전체와 바이트 단위로 동일합니다. AppShell은 FAB 호출에 공개용 경계 이름을 명시하므로 원본 파일과 완전히 같다고 표현하지 않습니다. 매칭 관련 쿼리·API 함수는 원본 모듈에서 필요한 함수만 추출했습니다. 사용자 타입은 예제에서 쓰는 필드만 남겼습니다.
+
+## ActiveSessionFAB 원본 전체와 실행 경계
+
+[ActiveSessionFAB.tsx](../../src/widgets/floating/ActiveSessionFAB.tsx)는 원본의 주석·import·문자열·함수·UI를 모두 포함합니다. 원본의 `@/entities/session` import를 유지하며 [공개용 session 연결부](../../src/entities/session/index.ts)가 필요한 atom·로더를 제공합니다. 즉 파일 내용과 외부 데이터 연결을 구분합니다.
+
+- [floating/index.ts](../../src/widgets/floating/index.ts)는 원본과 경계를 각자 이름으로 export합니다. 경계를 원본 이름으로 바꾸어 내보내지 않습니다.
+- [AppShell](../../src/widgets/app-shell/ui/AppShell.tsx)에서 `<ActiveSessionFABBoundary />`를 명시적으로 호출합니다.
+- [마운트 경계](../../src/widgets/floating/ActiveSessionFABBoundary.tsx)만 브라우저 마운트를 기다린 뒤 원본 FAB를 렌더링합니다.
+- 원본의 복귀 atom은 공개 저장 키를 읽습니다. 원본 파일의 legacy `sessionReturnUrl` fallback과 마지막 planId fallback은 그대로 보존했습니다. 예제의 일반 복귀 경로는 `/sessions`입니다.
+- [FAB 테스트](../../tests/active-session-fab.test.tsx)는 hydration, 손상된 저장소, 복귀 우선순위, 세션 경로의 숨김, 경과 시간 갱신·타이머 정리를 확인합니다.
 
 ## 캐시가 필요한 이유
 
@@ -32,7 +42,7 @@ GlobalMatchingModal의 useGetUserMe가 CommunitySession에서 초기화한 동�
 
 - 사용자 A는 회원, 사용자 B는 트레이너입니다. API는 localhost의 가상 데이터만 사용합니다.
 - 가상 매칭 ID는 1001~1003, 가상 회원 ID는 501~503입니다. 상태는 모의 서버 메모리에 보관하며 서버 재시작 시 초기화됩니다.
-- 매칭 처리·운동 복귀 경로의 저장 키는 쇼케이스 전용입니다.
+- 매칭 처리와 공개 예제 atom의 저장 키는 쇼케이스 전용입니다. 원본 FAB 안의 `sessionReturnUrl` 직접 읽기는 변경하지 않았습니다.
 - 원본 FAB는 브라우저 localStorage를 초기 상태 계산에 사용합니다. 진행 중 기록이 있는 상태의 SSR 재진입에서 hydration 오류를 재현했으므로, 원본 FAB 바깥에 `ActiveSessionFABBoundary`를 두어 마운트 후 표시합니다. 엄격한 공개 저장소 로더의 오류를 원본 로더와 같은 null 결과로 바꾸는 `loadSessionForShell`도 사용합니다. 이 경계는 원본 코드에 있던 것으로 주장하지 않습니다.
 - 원본 내비게이션 경로를 유지하되 운동 경로는 `/sessions` 예제로 연결합니다. 식단·회원 관리·마이페이지는 예제 범위 밖임을 안내합니다. 회원 관리 전체를 새로 구현한 것은 아닙니다.
 - 루트 Providers의 서비스 푸시·FCM 초기화·운영 세션 동기화는 이 예제에 포함하지 않습니다.

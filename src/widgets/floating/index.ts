@@ -1,1 +1,2 @@
-export { ActiveSessionFABBoundary as ActiveSessionFAB } from "./ActiveSessionFABBoundary";
+export { ActiveSessionFAB } from "./ActiveSessionFAB";
+export { ActiveSessionFABBoundary } from "./ActiveSessionFABBoundary";

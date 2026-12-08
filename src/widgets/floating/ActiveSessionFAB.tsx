@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAtomValue } from "jotai";
-import { sessionReturnUrlAtom } from "@/entities/session/model/sessionAtoms";
-import { loadSessionForShell as loadLocalSession } from "@/entities/session/model/loadSessionForShell";
+import { sessionReturnUrlAtom, loadLocalSession } from "@/entities/session";
 
+// Simple formatter if not imported
 const formatTime = (ms: number) => {
   const totalSeconds = Math.floor(ms / 1000);
   const minutes = Math.floor(totalSeconds / 60);
@@ -13,6 +13,7 @@ const formatTime = (ms: number) => {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 };
 
+// 초기 상태를 localStorage에서 동기적으로 읽어서 깜빡임 방지
 const getInitialVisibility = () => {
   if (globalThis.window === undefined) return false;
 
@@ -21,6 +22,7 @@ const getInitialVisibility = () => {
     return false;
   }
 
+  // 현재 경로가 세션 페이지인지 확인 (독립 플랜 또는 프로그램 내 플랜)
   const currentPath = globalThis.window.location.pathname;
   const planId = localSession.planId;
   const isOnSessionPage =
@@ -28,6 +30,7 @@ const getInitialVisibility = () => {
     (currentPath.includes(`/${planId}`) &&
       currentPath.includes("/workout/programs/"));
 
+  // 세션 페이지가 아닌 경우에만 FAB 표시
   return !isOnSessionPage;
 };
 
@@ -43,6 +46,7 @@ export const ActiveSessionFAB = () => {
     const localSession = loadLocalSession();
     const hasActiveSession = localSession?.status === "IN_PROGRESS";
 
+    // 현재 경로가 세션 페이지인지 확인 (독립 플랜 또는 프로그램 내 플랜)
     const planId = localSession?.planId;
     const isOnSessionPage = planId
       ? pathname.includes(`/workout/plans/${planId}`) ||
@@ -50,10 +54,11 @@ export const ActiveSessionFAB = () => {
           pathname.includes("/workout/programs/"))
       : pathname === returnUrl;
 
+    // 세션이 활성화되어 있고, 세션 페이지가 아닌 곳에 있을 때만 표시
     if (hasActiveSession && !isOnSessionPage) {
       setIsVisible(true);
     } else {
-
+      // 세션 페이지에 있거나 세션이 없으면 숨김
       setIsVisible(false);
     }
   }, [pathname, returnUrl]);
@@ -65,6 +70,7 @@ export const ActiveSessionFAB = () => {
     const startedAt = localSession?.startedAt;
     if (!startedAt) return;
 
+    // Immediate update
     const updateTime = () => {
       const diff = Date.now() - new Date(startedAt).getTime();
       setElapsedMs(Math.max(diff, 0));
@@ -77,12 +83,12 @@ export const ActiveSessionFAB = () => {
   }, [isVisible]);
 
   const handleClick = () => {
-
+    // returnUrl이 없으면 localStorage에서 직접 가져오기
     let targetUrl = returnUrl;
 
     if (!targetUrl && globalThis.window !== undefined) {
       const storedReturnUrl =
-        globalThis.window.localStorage.getItem("showcase_session_return_url");
+        globalThis.window.localStorage.getItem("sessionReturnUrl");
       if (storedReturnUrl) {
         try {
           targetUrl = JSON.parse(storedReturnUrl);
@@ -92,6 +98,7 @@ export const ActiveSessionFAB = () => {
       }
     }
 
+    // 여전히 없으면 planId로 폴백
     if (!targetUrl) {
       const localSession = loadLocalSession();
       if (localSession?.planId) {

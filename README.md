@@ -18,7 +18,7 @@
 
 | 사례·확인할 설계 | 핵심 코드 | 검증·상세 설명 |
 | --- | --- | --- |
-| **운동 기록 보존:** 편집은 로컬에 저장하고 종료할 때 전송. 삭제 항목 제외, 실패 기록 보관·재시도 | [로컬 저장](src/entities/session/model/localSessionStorage.ts) → [종료 처리](src/features/session-control/model/finishSession.ts) → [재전송 큐](src/entities/session/model/syncQueue.ts) | [워크플로 테스트](tests/session-workflow.test.ts) · [설명](docs/cases/SESSION_SYNC.md) |
+| **운동 기록 보존:** 편집은 로컬에 저장하고 종료할 때 전송. 삭제 항목 제외, 실패 기록 보관·재시도 | [로컬 저장](src/entities/session/model/localSessionStorage.ts) → [종료 처리](src/features/session-control/model/finishSession.ts) → [재전송 큐](src/entities/session/model/syncQueue.ts) · [원본 FAB 전체](src/widgets/floating/ActiveSessionFAB.tsx) | [워크플로 테스트](tests/session-workflow.test.ts) · [설명](docs/cases/SESSION_SYNC.md) |
 | **목록·상세 SSR:** 서버 인증 후 첫 HTML에 데이터 포함. 상세·댓글 병렬 조회, 초기 중복 조회 방지 | [목록 페이지](src/app/community/page.tsx) · [상세 페이지](src/app/community/[id]/page.tsx) → [병렬 로더](src/entities/community/api/getPostDetail.server.ts) → [클라이언트 쿼리](src/entities/community/api/detailQueries.ts) | [병렬 조회 테스트](tests/community-detail-server.test.ts) · [캐시 테스트](tests/community-detail.test.tsx) · [설명](docs/cases/COMMUNITY_SSR.md) |
 | **웹·네이티브 경계:** 드래그 후 클릭 억제와 시작·종료 메시지, 네이티브 스크롤 제어 조건 | [드래그 연결](src/widgets/plan/ui/ReorderableExerciseItem.tsx) → [메시지 정책](src/shared/webview/gesturePolicy.ts) → [React Native 수신부](native/gesture-shell/GestureWebView.tsx) | [컴포넌트 테스트](tests/gesture-card.test.tsx) · [설명](docs/cases/WEBVIEW_GESTURES.md) |
 | **시각화 모듈 분리:** 화면과 Chart.js·브라우저 전용 플러그인의 의존성 분리 | [dynamic import](src/app/visualization/page.tsx) → [실제 차트 컴포넌트](src/widgets/exercise/ui/ExerciseHistoryChart.tsx) | [코드·확인 순서](docs/cases/VISUALIZATION.md) |
@@ -32,7 +32,13 @@
 
 [CommunitySession](src/features/auth/ui/CommunitySession.tsx) → [AppShell](src/widgets/app-shell/ui/AppShell.tsx) → [GlobalMatchingModal](src/features/matching/ui/GlobalMatchingModal.tsx) · [경계·어댑터 설명](docs/cases/APP_SHELL.md) · [검증](tests/community-session.test.tsx)
 
-서버에서 초기화한 사용자 캐시를 매칭 모달이 재사용하는지, 사용자 변경 시 Jotai·부모 캐시·메모리 토큰을 동기화하는지 살펴볼 수 있습니다. 원본 실행 구조를 유지하고 운영 API만 모의 API로 연결합니다. 스토리지·SSR 호환 경계와 예제 범위 밖 메뉴는 별도 어댑터로 표시했습니다.
+서버에서 초기화한 사용자 캐시를 매칭 모달이 재사용하는지, 사용자 변경 시 Jotai·부모 캐시·메모리 토큰을 동기화하는지 살펴볼 수 있습니다. 원본의 인증·캐시 구조를 유지하고, 운영 API와 스토리지 연결은 공개용 어댑터로 구분합니다. FAB는 원본 전체 파일을 사용하며, AppShell이 호출하는 SSR 경계는 이름으로 명시했습니다.
+
+### ActiveSessionFAB 전체 코드
+
+[원본 전체 파일](src/widgets/floating/ActiveSessionFAB.tsx)은 `linkfit-web`과 바이트 단위로 동일합니다. 표시 조건·경과 시간 갱신·타이머 정리·atom → localStorage → planId 복귀 우선순위와 JSX·스타일을 모두 포함합니다.
+
+실행 연결은 [AppShell](src/widgets/app-shell/ui/AppShell.tsx) → [공개용 마운트 경계](src/widgets/floating/ActiveSessionFABBoundary.tsx) → 원본 FAB입니다. [floating/index.ts](src/widgets/floating/index.ts)는 두 컴포넌트를 각자 이름으로 export하며 서로 바꿔 내보내지 않습니다. 원본의 session import는 [데이터 연결부](src/entities/session/index.ts)를 통해 공개 예제 저장소를 읽습니다. [원본·어댑터 차이](docs/cases/APP_SHELL.md#activesessionfab-원본-전체와-실행-경계)를 참고합니다.
 
 ## 직접 실행하기
 

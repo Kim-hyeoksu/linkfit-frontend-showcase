@@ -59,3 +59,7 @@
 ## 원본 UI 연결
 
 `LocalExerciseCard.tsx`는 로컬 운동·세트의 임시 ID를 원본 `ExerciseCard.tsx`의 숫자 ID props에 연결합니다. 화면 스타일을 재작성하지 않고 원본 카드·헤더를 사용합니다. 입력·완료·세트 추가·삭제는 기존 공개 예제의 로컬 저장 함수로 처리합니다.
+
+## 진행 중 운동 복귀 코드
+
+[ActiveSessionFAB 원본 전체](../../src/widgets/floating/ActiveSessionFAB.tsx)에서 표시 조건, 경과 시간 갱신, 복귀 atom·localStorage·planId 순서와 UI를 확인할 수 있습니다. [AppShell의 실행 경계](APP_SHELL.md#activesessionfab-원본-전체와-실행-경계)는 원본 파일과 별도로 구분합니다.
