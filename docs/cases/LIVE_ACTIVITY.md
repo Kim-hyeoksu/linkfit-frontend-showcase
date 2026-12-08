@@ -8,7 +8,7 @@
 2. [webview-bridge](../../src/shared/utils/webview-bridge.ts): LIVE_ACTIVITY_START / UPDATE / END 메시지, Android 메시지 분기.
 3. [RN App](../../native/App.tsx): handleWebViewMessage, LiveActivity.update, LIVE_ACTIVITY_ACTION 이벤트 구독.
 4. [RN 래퍼](../../native/shared/lib/live-activity/index.ts) → [Objective-C 노출 선언](../../native/ios/FirstProject/LiveActivityManager.m) → [Swift 모듈](../../native/ios/FirstProject/LiveActivityManager.swift).
-5. [공유 상태](../../native/ios/FirstProject/WorkoutAttributes.swift) → [위젯·버튼 Intent](../../native/ios/WorkoutWidget/WorkoutWidgetLiveActivity.swift) → [위젯 진입점](../../native/ios/WorkoutWidget/WorkoutWidgetBundle.swift).
+5. [공유 상태](../../native/ios/FirstProject/WorkoutAttributes.swift) → [위젯·딥링크 버튼](../../native/ios/WorkoutWidget/WorkoutWidgetLiveActivity.swift) → [위젯 진입점](../../native/ios/WorkoutWidget/WorkoutWidgetBundle.swift).
 6. [AppDelegate](../../native/ios/FirstProject/AppDelegate.swift): linkfit://action/... 딥링크 수신.
 7. [SessionInitializer](../../src/features/session/ui/SessionInitializer.tsx): RN 메시지를 운동 화면 이벤트 또는 action URL로 전달.
 
@@ -18,13 +18,19 @@
 운동 훅 → WebView postMessage → RN App → LiveActivity 래퍼
        → Swift ActivityKit → 공유 ContentState → 잠금 화면·Dynamic Island
 
-위젯 Complete/Skip Intent → App Group UserDefaults에 action/id 저장
-       → 앱 활성화 시 Swift 조회 → LIVE_ACTIVITY_ACTION 이벤트
-       → RN WebView.postMessage → SessionInitializer
-       → widget-action 또는 ?action=complete/skip → 운동 훅
+잠금 화면·Dynamic Island의 Link 버튼
+       → linkfit://action/complete 또는 linkfit://action/skip
+       → AppDelegate → LiveActivityManager.handleExternalAction
+       → LIVE_ACTIVITY_ACTION 이벤트 → RN WebView.postMessage
+       → SessionInitializer → widget-action 또는 ?action=complete/skip
+       → 운동 훅
 ```
 
-별도로 AppDelegate의 action 딥링크도 Swift 액션 처리와 UserDefaults 백업으로 연결됩니다. 위젯 Intent가 서버나 운동 데이터를 직접 변경하지는 않습니다.
+현재 잠금 화면과 Dynamic Island의 완료·건너뛰기 버튼은 `Link(destination:)`로 딥링크를 엽니다. AppDelegate는 URL의 마지막 경로를 COMPLETE/SKIP으로 변환하고 액션 ID를 생성한 뒤, 생성된 LiveActivityManager가 있으면 이벤트 전달을 시도합니다. 같은 액션과 ID를 App Group UserDefaults에도 백업합니다.
+
+모듈 초기화에서 앱 활성화 알림을 구독하고, 앱 활성화 시 `checkSharedDefaults`가 백업된 액션 ID를 확인해 이벤트 전달을 시도합니다. 이는 수신 준비 시점에 대비한 경로이며, 웹뷰가 준비되기 전 발생한 이벤트의 전달 성공이나 정확히 한 번 처리를 보장하지는 않습니다.
+
+같은 위젯 파일에는 `CompleteSetIntent`·`SkipSetIntent`도 정의돼 있습니다. 이 Intent의 `perform`은 App Group에 액션과 ID를 기록하지만, 현재 버튼에는 `Button(intent:)`로 연결돼 있지 않습니다. 따라서 현재 버튼 동작을 Intent 실행 경로로 설명하지 않습니다. 운동 데이터 변경은 반환된 액션을 받은 웹의 운동 훅에서 처리합니다.
 
 - `restEndTime`은 웹·RN에서 epoch 밀리초로 전달하고 Swift에서 1,000으로 나눠 Date로 변환합니다. `totalTime`은 경과 초입니다.
 - RN은 휴식 종료까지 60초를 초과하면 1초 간격으로 갱신하고, 남은 시간이 60초 이하면 해당 interval을 중단합니다. 위젯은 절대 종료 시각을 이용한 표시를 사용합니다. RN 타이머의 백그라운드 실행을 보장한다는 의미는 아닙니다.

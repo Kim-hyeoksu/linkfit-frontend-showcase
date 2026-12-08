@@ -10,7 +10,7 @@
 | [ios/FirstProject/LiveActivityManager.swift](ios/FirstProject/LiveActivityManager.swift) | ActivityKit 시작·갱신·종료와 액션 이벤트 |
 | [ios/FirstProject/WorkoutAttributes.swift](ios/FirstProject/WorkoutAttributes.swift) | 앱·위젯 타깃이 함께 사용하는 상태 타입 |
 | [ios/FirstProject/AppDelegate.swift](ios/FirstProject/AppDelegate.swift) | 앱 부트스트랩·action 딥링크 |
-| [ios/WorkoutWidget/WorkoutWidgetLiveActivity.swift](ios/WorkoutWidget/WorkoutWidgetLiveActivity.swift) | 잠금 화면·Dynamic Island·Complete/Skip Intent |
+| [ios/WorkoutWidget/WorkoutWidgetLiveActivity.swift](ios/WorkoutWidget/WorkoutWidgetLiveActivity.swift) | 잠금 화면·Dynamic Island·딥링크 버튼, 별도 Intent 정의 |
 | [ios/WorkoutWidget/WorkoutWidgetBundle.swift](ios/WorkoutWidget/WorkoutWidgetBundle.swift) | 실제 활성 위젯 진입점 |
 
 모두 `linkfit_reactnative`의 동일 경로 파일을 내용 변경 없이 가져왔습니다. 이전 `ios/WorkoutAttributes.swift` 중복 정의는 제외하고 Xcode 프로젝트가 실제 참조하는 `FirstProject/WorkoutAttributes.swift`를 사용합니다.
