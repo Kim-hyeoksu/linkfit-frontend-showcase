@@ -8,20 +8,31 @@
 
 실행 화면: [원본 운동 기록](docs/images/sessions.png) · [커뮤니티](docs/images/community-detail.png) · [차트](docs/images/visualization-chart.png) · [히트맵](docs/images/visualization-heatmap.png) · [Lottie](docs/images/visualization-lottie.png)
 
-## 먼저 볼 코드
+## 포트폴리오 주요 사례
 
-| 관심 사례 | 읽기 순서 | 확인 자료 |
+홈의 주요 카드 01~05는 포트폴리오의 링크핏 사례 순서와 같습니다. 02의 제스처·Live Activity는 같은 연동 사례이며, 03의 낙관적 업데이트와 04의 SSR은 같은 커뮤니티 화면의 서로 다른 동작입니다.
+
+| 순서·사례 | 읽기 순서 | 확인 자료 |
 | --- | --- | --- |
-| **운동 기록 편집·복원·종료** | [PlanClient](src/widgets/plan/ui/PlanClient.tsx) → [useSessionLogic](src/widgets/plan/model/useSessionLogic.ts) → [로컬 저장](src/entities/session/model/localSessionStorage.ts) → [동기화 API](src/features/session-control/api/syncSession.ts) | [실제 훅 테스트](tests/session-workflow.test.tsx) · [설명](docs/cases/SESSION_SYNC.md) |
-| **실패 기록 재전송** | [원본 큐](src/entities/session/model/syncQueue.ts) → [SessionInitializer](src/features/session/ui/SessionInitializer.tsx) · [SyncPromptModal](src/features/session/ui/SyncPromptModal.tsx) | [큐 테스트](tests/sync-queue.test.ts) |
-| **드래그·웹뷰 상호작용** | [PlanClient 내부 ReorderableExerciseItem](src/widgets/plan/ui/PlanClient.tsx) → [원본 ExerciseCard](src/entities/exercise/ui/ExerciseCard.tsx) → [웹뷰 브리지](src/shared/utils/webview-bridge.ts) → [네이티브 App](native/App.tsx) | [브리지 테스트](tests/webview-bridge.test.ts) · [설명](docs/cases/WEBVIEW_GESTURES.md) |
-| **iOS Live Activity 양방향 연동** | [운동 훅](src/widgets/plan/model/useSessionLogic.ts) → [RN 수신](native/App.tsx) → [Swift 모듈](native/ios/FirstProject/LiveActivityManager.swift) → [위젯](native/ios/WorkoutWidget/WorkoutWidgetLiveActivity.swift) → [웹 액션 수신](src/features/session/ui/SessionInitializer.tsx) | [래퍼 테스트](tests/live-activity.test.ts) · [설명·검증 범위](docs/cases/LIVE_ACTIVITY.md) |
-| **커뮤니티 SSR·좋아요 낙관적 업데이트** | [목록 페이지](src/app/community/page.tsx) · [상세 페이지](src/app/community/[id]/page.tsx) → [서버 조회](src/entities/community/api/getPostDetail.server.ts) → [원본 쿼리](src/entities/community/api/queries.ts) | [병렬 로더 테스트](tests/community-detail-server.test.ts) · [캐시 테스트](tests/community-detail.test.tsx) · [설명](docs/cases/COMMUNITY_SSR.md) |
-| **커뮤니티 목록·상세의 공통 UI·사용자 캐시 경계** | [CommunitySession](src/features/auth/ui/CommunitySession.tsx) → [AppShell](src/widgets/app-shell/ui/AppShell.tsx) → [ActiveSessionFAB](src/widgets/floating/ActiveSessionFAB.tsx) | [셸 테스트](tests/community-session.test.tsx) · [설명](docs/cases/APP_SHELL.md) |
-| **시각화 모듈 분리** | [원본 상세의 dynamic import](src/app/exercises/history/[exerciseId]/page.tsx) → [차트](src/widgets/exercise/ui/ExerciseHistoryChart.tsx) · [완료 페이지](src/app/workout/sessions/[sessionId]/complete/page.tsx) → [히트맵](src/widgets/exercise/ui/MuscleHeatmap.tsx) · [Lottie](src/shared/ui/LottiePlayer.tsx) | [설명](docs/cases/VISUALIZATION.md) |
-| **위젯 오류 복구** | [AsyncBoundary](src/shared/ui/AsyncBoundary.tsx) → [사용 화면](src/app/async-boundary/page.tsx) | [테스트](tests/async-boundary.test.tsx) |
+| **01 운동 기록의 로컬 저장·복원과 일괄 동기화** | [PlanClient](src/widgets/plan/ui/PlanClient.tsx) → [useSessionLogic](src/widgets/plan/model/useSessionLogic.ts) → [로컬 저장](src/entities/session/model/localSessionStorage.ts) → [동기화 API](src/features/session-control/api/syncSession.ts) · [실패 큐](src/entities/session/model/syncQueue.ts) | [훅 테스트](tests/session-workflow.test.tsx) · [전송 테스트](tests/session-sync-request.test.ts) · [큐 테스트](tests/sync-queue.test.ts) · [설명](docs/cases/SESSION_SYNC.md) |
+| **02 웹뷰 상호작용과 상태 연동** | [PlanClient의 드래그](src/widgets/plan/ui/PlanClient.tsx) · [ExerciseCard](src/entities/exercise/ui/ExerciseCard.tsx) → [브리지](src/shared/utils/webview-bridge.ts) → [RN 수신](native/App.tsx) → [Swift 모듈](native/ios/FirstProject/LiveActivityManager.swift) · [위젯](native/ios/WorkoutWidget/WorkoutWidgetLiveActivity.swift) | [브리지 테스트](tests/webview-bridge.test.ts) · [RN 래퍼 테스트](tests/live-activity.test.ts) · [제스처 설명](docs/cases/WEBVIEW_GESTURES.md) · [Live Activity 설명](docs/cases/LIVE_ACTIVITY.md) |
+| **03 좋아요·삭제의 낙관적 업데이트** | [좋아요 훅](src/entities/community/api/queries.ts) · [운동 삭제 훅](src/entities/exercise/api/queries.ts) | [좋아요 테스트](tests/optimistic-update.test.tsx) · [삭제 테스트](tests/exercise-delete.test.tsx) · [설명](docs/cases/OPTIMISTIC_LIKE.md) |
+| **04 커뮤니티 목록·상세 SSR과 Hydration** | [목록 페이지](src/app/community/page.tsx) · [상세 페이지](src/app/community/[id]/page.tsx) → [서버 조회](src/entities/community/api/getPostDetail.server.ts) → [CommunitySession](src/features/auth/ui/CommunitySession.tsx) · [AppShell](src/widgets/app-shell/ui/AppShell.tsx) | [서버 테스트](tests/community-detail-server.test.ts) · [캐시 테스트](tests/community-detail.test.tsx) · [SSR 설명](docs/cases/COMMUNITY_SSR.md) · [공통 UI 설명](docs/cases/APP_SHELL.md) |
+| **05 시각화 모듈 분리와 초기 리소스 개선** | [원본 상세의 dynamic import](src/app/exercises/history/[exerciseId]/page.tsx) → [차트](src/widgets/exercise/ui/ExerciseHistoryChart.tsx) · [완료 페이지](src/app/workout/sessions/[sessionId]/complete/page.tsx) → [히트맵](src/widgets/exercise/ui/MuscleHeatmap.tsx) · [Lottie](src/shared/ui/LottiePlayer.tsx) | [설명](docs/cases/VISUALIZATION.md) |
 
-실행 없이 위 코드와 테스트를 읽어도 됩니다. 관심 사례의 설명 → 화면·훅 → 테스트 순서로 확인합니다. 추가 사례: [좋아요 낙관적 업데이트](src/entities/community/api/queries.ts) · [401 요청 조정](src/shared/api/axios.ts) · [useFunnel](src/shared/hooks/useFunnel.tsx).
+실행 없이 설명 → 화면·훅 → 테스트 순서로 읽어도 됩니다. 03의 신체 기록 삭제는 현재 미수록이며 후속 단계에서 연결합니다. 성능 수치의 측정 자료는 포트폴리오에 연결된 기술 블로그를 참고합니다.
+
+## 추가 사례
+
+포트폴리오 주요 5개 사례와 별도로 제공하는 공통 구현입니다. 기존 오류 복구 예제의 경로와 동작은 유지합니다.
+
+| 추가 사례 | 코드·확인 자료 |
+| --- | --- |
+| 페이지 일부의 오류 격리·재시도 | [실행 화면](src/app/async-boundary/page.tsx) · [AsyncBoundary](src/shared/ui/AsyncBoundary.tsx) · [복구 테스트](tests/async-boundary.test.tsx) · [설명](docs/cases/ASYNC_BOUNDARY.md) |
+| 401 토큰 갱신 요청 조정 | [axios](src/shared/api/axios.ts) · [테스트](tests/token-refresh.test.ts) |
+| useFunnel | [훅](src/shared/hooks/useFunnel.tsx) · [테스트](tests/use-funnel.test.tsx) |
+
+오류 복구 사례의 ‘위젯’은 페이지 안의 데이터 표시 영역이며 iOS Live Activity와는 별개입니다.
 
 ## 직접 실행
 
@@ -43,7 +54,7 @@ npm run dev
 | `/visualization` → `/exercises/history/1` | 원본 운동 기록 화면의 차트·줌·정렬·설정 확인 |
 | `/exercises/history` | 원본 운동 목록에서 선택. 3번 운동은 빈 기록 상태 |
 | `/workout/sessions/900/complete` | 가상 완료 기록의 근육 히트맵. Lottie는 실제 운동 종료 흐름에서 확인 |
-| `/async-boundary` | 첫 요청 실패 후 위젯 재시도 |
+| `/async-boundary` | 추가 사례: 첫 요청 실패 후 해당 데이터 영역만 재시도 |
 
 이전 `/sessions`·`/gestures` 주소는 원본 운동 화면으로 이동합니다. 실제 운동 기록과 드래그는 같은 원본 화면에 있습니다.
 
