@@ -4,7 +4,7 @@
 
 **운영 서비스:** [App Store](https://apps.apple.com/kr/app/%EB%A7%81%ED%81%AC%ED%95%8F/id6769776257) · [Google Play](https://play.google.com/store/apps/details?id=com.link_fit.app) · [웹에서 이용하기](https://linkfit-web-1qpi.vercel.app/login)
 
-**운동 화면·컴포넌트·훅·상태 관리·API 호출 코드를 원본 그대로 실행하고, 서버 응답만 로컬 가상 서버로 제공합니다.** 원본 열람본과 별도 데모 구현을 중복 보관하지 않습니다. 실제 계정·운영 서버·운영 환경 파일은 필요하지 않습니다. 수록 범위와 일부 조정 사항은 [SOURCE_MAP](docs/SOURCE_MAP.md)에 정리했습니다.
+**원본 운동·커뮤니티 화면과 훅을 바탕으로 예제를 구성하고, API 응답은 로컬 가상 서버에서 제공합니다.** 원본 열람본과 별도 데모 구현을 중복 보관하지 않습니다. 실제 계정·운영 서버·운영 환경 파일은 필요하지 않습니다. 수록 범위와 일부 조정 사항은 [SOURCE_MAP](docs/SOURCE_MAP.md)에 정리했습니다.
 
 실행 화면: [원본 운동 기록](docs/images/sessions.png) · [커뮤니티](docs/images/community-detail.png) · [차트](docs/images/visualization-chart.png) · [히트맵](docs/images/visualization-heatmap.png) · [Lottie](docs/images/visualization-lottie.png)
 
@@ -17,8 +17,8 @@
 | **01 운동 기록의 로컬 저장·복원과 일괄 동기화** | [PlanClient](src/widgets/plan/ui/PlanClient.tsx) → [useSessionLogic](src/widgets/plan/model/useSessionLogic.ts) → [로컬 저장](src/entities/session/model/localSessionStorage.ts) → [동기화 API](src/features/session-control/api/syncSession.ts) · [실패 큐](src/entities/session/model/syncQueue.ts) | [훅 테스트](tests/session-workflow.test.tsx) · [전송 테스트](tests/session-sync-request.test.ts) · [큐 테스트](tests/sync-queue.test.ts) · [설명](docs/cases/SESSION_SYNC.md) |
 | **02 웹뷰 상호작용과 상태 연동** | [PlanClient의 드래그](src/widgets/plan/ui/PlanClient.tsx) · [ExerciseCard](src/entities/exercise/ui/ExerciseCard.tsx) → [브리지](src/shared/utils/webview-bridge.ts) → [RN 수신](native/App.tsx) → [Swift 모듈](native/ios/FirstProject/LiveActivityManager.swift) · [위젯](native/ios/WorkoutWidget/WorkoutWidgetLiveActivity.swift) | [브리지 테스트](tests/webview-bridge.test.ts) · [RN 래퍼 테스트](tests/live-activity.test.ts) · [제스처 설명](docs/cases/WEBVIEW_GESTURES.md) · [Live Activity 설명](docs/cases/LIVE_ACTIVITY.md) |
 | **03 좋아요·삭제의 낙관적 업데이트** | [좋아요 훅](src/entities/community/api/queries.ts) · [운동 삭제 훅](src/entities/exercise/api/queries.ts) · [신체 기록 화면](src/app/body-metrics/history/page.tsx) · [신체 기록 훅](src/entities/user/api/queries.ts) | [좋아요 테스트](tests/optimistic-update.test.tsx) · [운동 삭제 테스트](tests/exercise-delete.test.tsx) · [신체 기록 삭제 테스트](tests/body-metric-delete.test.tsx) · [설명](docs/cases/OPTIMISTIC_LIKE.md) |
-| **04 커뮤니티 목록·상세 SSR과 Hydration** | [목록 페이지](src/app/community/page.tsx) · [상세 페이지](src/app/community/[id]/page.tsx) → [서버 조회](src/entities/community/api/getPostDetail.server.ts) → [CommunitySession](src/features/auth/ui/CommunitySession.tsx) · [AppShell](src/widgets/app-shell/ui/AppShell.tsx) | [서버 테스트](tests/community-detail-server.test.ts) · [캐시 테스트](tests/community-detail.test.tsx) · [SSR 설명](docs/cases/COMMUNITY_SSR.md) · [공통 UI 설명](docs/cases/APP_SHELL.md) |
-| **05 시각화 모듈 분리와 초기 리소스 개선** | [원본 상세의 dynamic import](src/app/exercises/history/[exerciseId]/page.tsx) → [차트](src/widgets/exercise/ui/ExerciseHistoryChart.tsx) · [완료 페이지](src/app/workout/sessions/[sessionId]/complete/page.tsx) → [히트맵](src/widgets/exercise/ui/MuscleHeatmap.tsx) · [Lottie](src/shared/ui/LottiePlayer.tsx) | [설명](docs/cases/VISUALIZATION.md) |
+| **04 커뮤니티 목록·상세 SSR과 Hydration** | [목록 페이지](src/app/community/page.tsx) · [상세 페이지](src/app/community/[id]/page.tsx) → [서버 조회](src/entities/community/api/getPostDetail.server.ts) → [CommunitySession](src/features/auth/ui/CommunitySession.tsx) · [AppShell](src/widgets/app-shell/ui/AppShell.tsx) | [서버 테스트](tests/community-detail-server.test.ts) · [캐시 테스트](tests/community-detail.test.tsx) · [HTTP 통합 검사](tests/community-ssr.smoke.mjs) · [SSR 설명](docs/cases/COMMUNITY_SSR.md) · [공통 UI 설명](docs/cases/APP_SHELL.md) |
+| **05 시각화 모듈 분리와 초기 리소스 개선** | [원본 상세의 dynamic import](src/app/exercises/history/[exerciseId]/page.tsx) → [차트](src/widgets/exercise/ui/ExerciseHistoryChart.tsx) · [완료 페이지](src/app/workout/sessions/[sessionId]/complete/page.tsx) → [히트맵](src/widgets/exercise/ui/MuscleHeatmap.tsx) · [Lottie](src/shared/ui/LottiePlayer.tsx) | [기록 데이터 테스트](tests/visualization-fixtures.test.ts) · [설명](docs/cases/VISUALIZATION.md) |
 
 실행 없이 설명 → 화면·훅 → 테스트 순서로 읽어도 됩니다. 성능 수치의 측정 자료는 포트폴리오에 연결된 기술 블로그를 참고합니다.
 
@@ -52,7 +52,7 @@ npm run dev
 | 같은 운동 화면의 수정 모드 | 운동 추가·필터·운동 생성·기본값 변경·드래그 순서 변경·수정 저장 |
 | `/login` → `/community` → 게시글 | 일반 회원 A·트레이너 B 로그인, SSR·역할별 메뉴·무한 스크롤·좋아요·댓글·답글·삭제 |
 | `/visualization` → `/exercises/history/1` | 원본 운동 기록 화면의 차트·줌·정렬·설정 확인 |
-| `/exercises/history` | 원본 운동 목록에서 선택. 3번 운동은 빈 기록 상태 |
+| `/exercises/history` | 운동 종목 관리에서 직접 추가한 운동의 삭제를 확인하거나 기록을 엽니다. 3번 운동은 빈 기록 상태 |
 | `/workout/sessions/900/complete` | 가상 완료 기록의 근육 히트맵. Lottie는 실제 운동 종료 흐름에서 확인 |
 | `/login` → 신체 기록 삭제 예제 | 기록을 왼쪽으로 밀어 삭제. 2026-01-08 기록으로 실패 후 복원 확인 |
 | `/async-boundary` | 추가 사례: 첫 요청 실패 후 해당 데이터 영역만 재시도 |
@@ -91,7 +91,7 @@ npm run build
 npm run test:ssr
 ```
 
-테스트는 실제 세션 훅·큐·브리지와 원본 커뮤니티의 SSR·캐시·좋아요·댓글 변경을 검증합니다. `test:ssr`는 빌드된 앱·가상 서버를 함께 실행합니다. 기본 3175 포트는 `SSR_TEST_PORT`로 변경합니다. 프로덕션 실행은 빌드 후 `npm start`입니다.
+테스트는 실제 세션 훅·큐·브리지, 커뮤니티 캐시, 삭제 선반영과 실패 복원을 검증합니다. `test:ssr`는 빌드된 앱과 가상 서버를 함께 실행해 커뮤니티 SSR, 운동·신체 기록 API, 시각화 자산을 확인합니다. 기본 3175 포트는 `SSR_TEST_PORT`로 변경합니다. 프로덕션 실행은 빌드 후 `npm start`입니다.
 
 브라우저에서는 운동 기록·실제 드래그를 확인할 수 있지만 iOS·Android 스크롤 제스처와 Live Activity는 기기에서 별도로 검증해야 합니다. 네이티브 수신 코드는 [native/App.tsx](native/App.tsx)에 있으며, 이 저장소는 모바일 빌드 프로젝트 전체를 제공하지 않습니다. 브라우저에서 네이티브 브리지 부재 로그가 나올 수 있습니다.
 

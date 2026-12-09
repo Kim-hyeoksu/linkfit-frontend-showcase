@@ -155,6 +155,38 @@ try {
   assert.equal(forbidden.status, 403);
   console.log("PASS AppShell 가상 매칭 수락·PATCH 본문 전달·거절 204·역할 제한");
 
+  const bodyMetrics = "/api/users/me/body-metrics";
+  const bodyMetricsLogin = await request("/demo/login?user=alice&example=body-metrics");
+  assert.equal(bodyMetricsLogin.status, 303);
+  assert.equal(bodyMetricsLogin.headers.get("location"), "/body-metrics/history");
+  assert.equal((await request("/body-metrics/history", "alice")).status, 200);
+  assert.equal((await request(bodyMetrics)).status, 401);
+  const readMetrics = async (name, headers) => {
+    const response = await request(bodyMetrics, name, { headers });
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const initialMetrics = await readMetrics("alice", jsonHeaders);
+  const trainerMetrics = await readMetrics("bob", trainerHeaders);
+  assert.equal(initialMetrics.length, 15);
+  assert.equal(new Set(initialMetrics.map(({ id }) => id)).size, initialMetrics.length);
+  const failureMetric = initialMetrics.find(({ measuredDate }) => measuredDate === "2026-01-08");
+  assert(failureMetric);
+  const removeMetric = (id) => request(`${bodyMetrics}/${id}`, "alice", { method: "DELETE", headers: jsonHeaders });
+  assert.equal((await removeMetric(failureMetric.id)).status, 503);
+  assert.deepEqual(await readMetrics("alice", jsonHeaders), initialMetrics);
+  const latestMetric = initialMetrics[0];
+  assert.notEqual(latestMetric.id, failureMetric.id);
+  const deletedMetric = await removeMetric(latestMetric.id);
+  assert.equal(deletedMetric.status, 204);
+  assert.equal(await deletedMetric.text(), "");
+  assert.deepEqual(await readMetrics("alice", jsonHeaders), initialMetrics.slice(1));
+  const newLatest = await request(bodyMetrics + "/latest", "alice", { headers: jsonHeaders });
+  assert.equal(newLatest.status, 200);
+  assert.deepEqual(await newLatest.json(), initialMetrics[1]);
+  assert.deepEqual(await readMetrics("bob", trainerHeaders), trainerMetrics);
+  console.log("PASS 신체 기록 진입·인증·15건 조회·삭제 실패/성공·최신 기록·사용자 격리");
+
   const failed = await request("/api/demo/widget", undefined, { method: "POST" });
   assert.equal(failed.status, 503);
   const recovered = await fetch(`${base}/api/demo/widget`, { method: "POST", headers: { Cookie: "demo-widget-retry=ready" } });
