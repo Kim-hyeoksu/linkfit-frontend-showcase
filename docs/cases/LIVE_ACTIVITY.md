@@ -51,6 +51,8 @@ npm run check:native
 
 ## 기기에서 확인할 것
 
+홈의 02번에서 `/webview-integration`을 열면 웹뷰 제스처와 Live Activity의 확인 방법을 각각 볼 수 있습니다. [안내 화면 코드](../../src/app/webview-integration/page.tsx).
+
 이 저장소는 독립 RN 앱 프로젝트가 아닙니다. 실제 앱에서 아래 순서로 확인해야 합니다.
 
 1. iOS Live Activities 허용/미허용 상태에서 운동 시작, 위젯 표시 여부 확인.

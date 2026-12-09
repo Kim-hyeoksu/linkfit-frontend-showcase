@@ -10,12 +10,12 @@
 
 ## 포트폴리오 주요 사례
 
-홈의 주요 카드 01~05는 포트폴리오의 링크핏 사례 순서와 같습니다. 02의 제스처·Live Activity는 같은 연동 사례이며, 03은 낙관적 업데이트 안내에서 좋아요·운동 삭제·신체 기록 삭제를 선택하고, 04는 SSR 로그인 안내에서 일반 회원 A와 트레이너 B를 비교합니다. 좋아요와 SSR은 커뮤니티 구현을 함께 사용합니다.
+홈의 주요 카드 01~05는 포트폴리오의 링크핏 사례 순서와 같습니다. 02는 웹뷰 제스처와 iOS Live Activity의 전용 안내로 연결되며, 03은 낙관적 업데이트 안내에서 좋아요·운동 삭제·신체 기록 삭제를 선택하고, 04는 SSR 로그인 안내에서 일반 회원 A와 트레이너 B를 비교합니다. 좋아요와 SSR은 커뮤니티 구현을 함께 사용합니다.
 
 | 순서·사례 | 읽기 순서 | 확인 자료 |
 | --- | --- | --- |
 | **01 운동 기록의 로컬 저장·복원과 일괄 동기화** | [PlanClient](src/widgets/plan/ui/PlanClient.tsx) → [useSessionLogic](src/widgets/plan/model/useSessionLogic.ts) → [로컬 저장](src/entities/session/model/localSessionStorage.ts) → [동기화 API](src/features/session-control/api/syncSession.ts) · [실패 큐](src/entities/session/model/syncQueue.ts) | [훅 테스트](tests/session-workflow.test.tsx) · [전송 테스트](tests/session-sync-request.test.ts) · [큐 테스트](tests/sync-queue.test.ts) · [설명](docs/cases/SESSION_SYNC.md) |
-| **02 웹뷰 상호작용과 상태 연동** | [PlanClient의 드래그](src/widgets/plan/ui/PlanClient.tsx) · [ExerciseCard](src/entities/exercise/ui/ExerciseCard.tsx) → [브리지](src/shared/utils/webview-bridge.ts) → [RN 수신](native/App.tsx) → [Swift 모듈](native/ios/FirstProject/LiveActivityManager.swift) · [위젯](native/ios/WorkoutWidget/WorkoutWidgetLiveActivity.swift) | [브리지 테스트](tests/webview-bridge.test.ts) · [RN 래퍼 테스트](tests/live-activity.test.ts) · [제스처 설명](docs/cases/WEBVIEW_GESTURES.md) · [Live Activity 설명](docs/cases/LIVE_ACTIVITY.md) |
+| **02 웹뷰 상호작용과 상태 연동** · [안내 화면](src/app/webview-integration/page.tsx) | [PlanClient의 드래그](src/widgets/plan/ui/PlanClient.tsx) · [ExerciseCard](src/entities/exercise/ui/ExerciseCard.tsx) → [브리지](src/shared/utils/webview-bridge.ts) → [RN 수신](native/App.tsx) → [Swift 모듈](native/ios/FirstProject/LiveActivityManager.swift) · [위젯](native/ios/WorkoutWidget/WorkoutWidgetLiveActivity.swift) | [브리지 테스트](tests/webview-bridge.test.ts) · [RN 래퍼 테스트](tests/live-activity.test.ts) · [제스처 설명](docs/cases/WEBVIEW_GESTURES.md) · [Live Activity 설명](docs/cases/LIVE_ACTIVITY.md) |
 | **03 좋아요·삭제의 낙관적 업데이트** | [좋아요 훅](src/entities/community/api/queries.ts) · [운동 삭제 훅](src/entities/exercise/api/queries.ts) · [신체 기록 화면](src/app/body-metrics/history/page.tsx) · [신체 기록 훅](src/entities/user/api/queries.ts) | [좋아요 테스트](tests/optimistic-update.test.tsx) · [운동 삭제 테스트](tests/exercise-delete.test.tsx) · [신체 기록 삭제 테스트](tests/body-metric-delete.test.tsx) · [설명](docs/cases/OPTIMISTIC_LIKE.md) |
 | **04 커뮤니티 목록·상세 SSR과 Hydration** | [목록 페이지](src/app/community/page.tsx) · [상세 페이지](src/app/community/[id]/page.tsx) → [서버 조회](src/entities/community/api/getPostDetail.server.ts) → [CommunitySession](src/features/auth/ui/CommunitySession.tsx) · [AppShell](src/widgets/app-shell/ui/AppShell.tsx) | [서버 테스트](tests/community-detail-server.test.ts) · [캐시 테스트](tests/community-detail.test.tsx) · [HTTP 통합 검사](tests/community-ssr.smoke.mjs) · [SSR 설명](docs/cases/COMMUNITY_SSR.md) · [공통 UI 설명](docs/cases/APP_SHELL.md) |
 | **05 시각화 모듈 분리와 초기 리소스 개선** | [원본 상세의 dynamic import](src/app/exercises/history/[exerciseId]/page.tsx) → [차트](src/widgets/exercise/ui/ExerciseHistoryChart.tsx) · [완료 페이지](src/app/workout/sessions/[sessionId]/complete/page.tsx) → [히트맵](src/widgets/exercise/ui/MuscleHeatmap.tsx) · [Lottie](src/shared/ui/LottiePlayer.tsx) | [기록 데이터 테스트](tests/visualization-fixtures.test.ts) · [설명](docs/cases/VISUALIZATION.md) |
@@ -49,6 +49,7 @@ npm run dev
 | --- | --- |
 | `/` | 앱·웹 링크, 사례 선택, ‘가상 서버 설정’에서 세션 저장 실패 켜기·끄기 |
 | `/workout/plans/101` | 원본 화면의 운동 시작 → 입력·완료·세트 추가/삭제 → 새로고침 → 운동 종료·기록 저장 |
+| `/webview-integration` | 웹뷰 제스처의 브라우저 체험, 앱의 스크롤 제어, iPhone Live Activity 확인 방법 |
 | 같은 운동 화면의 수정 모드 | 운동 추가·필터·운동 생성·기본값 변경·드래그 순서 변경·수정 저장 |
 | `/login` → `/community` → 게시글 | 일반 회원 A·트레이너 B 로그인, SSR·역할별 메뉴·무한 스크롤·좋아요·댓글·답글·삭제 |
 | `/visualization` → `/exercises/history/1` | 원본 운동 기록 화면의 차트·줌·정렬·설정 확인 |
@@ -97,6 +98,6 @@ npm run test:ssr
 
 가상 서버 데이터는 프로세스 메모리에 있으며 재시작 시 초기화됩니다. 실제 계정·DB·푸시 전송과 분리돼 있습니다. 커뮤니티 목록·상세는 원본 화면·쿼리를 사용하며, 게시글 작성·수정은 안내 화면입니다. 댓글 삭제 수량을 보정한 두 파일은 SOURCE_MAP에 명시했습니다. 차트·히트맵·Lottie는 원본 기록/완료 화면에 연결했습니다. 캘린더 등 서비스 전체를 이식한 것은 아닙니다. 성능 측정 자료는 포트폴리오의 각 기술 블로그 링크를 참고합니다.
 
-[스토어 배지 출처](public/badges/README.md)
+[스토어 배지 출처](public/badges/README.md) · [Lottie WASM·라이선스 안내](public/wasm/README.md)
 
 네이티브 코드의 SDK 검사(macOS·Xcode 필요): `npm run check:native`. 위젯 타입 검사·Swift 연결부 구문 검사만 수행하며, 실제 기기에서의 동작 확인은 [Live Activity 문서](docs/cases/LIVE_ACTIVITY.md)를 참고합니다.

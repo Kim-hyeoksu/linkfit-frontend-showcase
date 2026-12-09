@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MockControls } from "@/shared/ui/MockControls";
 import { Globe, ArrowUpRight } from "lucide-react";
 import { SERVICE_LINKS } from "@/shared/config/serviceLinks";
+import { REPOSITORY_DOCS_URL } from "@/shared/config/repositoryLinks";
 
 const cases = [
   {
@@ -15,8 +16,8 @@ const cases = [
     number: "02",
     blogHref: "https://example.com/linkfit/webview-live-activity",
     title: "웹뷰 상호작용과 상태 연동",
-    href: "/workout/plans/101",
-    body: "원본 운동 화면에서 카드 드래그·클릭 억제를 확인합니다. 웹·RN 브리지와 iOS Live Activity의 Swift·위젯 코드는 README에서 이어 읽으며, 네이티브 제스처와 잠금 화면 표시는 기기가 필요합니다.",
+    href: "/webview-integration",
+    body: "웹뷰 제스처와 iOS Live Activity의 확인 방법을 살펴봅니다. 브라우저에서 운동 카드 드래그를 체험하고, 앱에서는 스크롤 제어와 잠금 화면의 운동 상태 연동을 확인합니다.",
   },
   {
     number: "03",
@@ -38,6 +39,37 @@ const cases = [
     title: "시각화 모듈 분리와 초기 리소스 개선",
     href: "/visualization",
     body: "원본 기록 차트와 기록 선택 후 근육 히트맵을 확인합니다. 운동 종료 시 Lottie까지 필요한 화면에서 동적으로 불러옵니다. 기존 성능 측정 자료는 포트폴리오의 기술 블로그에 정리돼 있습니다.",
+  },
+];
+
+const documentGroups = [
+  {
+    title: "포트폴리오 사례 문서",
+    links: [
+      { title: "01 운동 기록 저장·복원·동기화", path: "docs/cases/SESSION_SYNC.md" },
+      { title: "02 웹뷰 제스처", path: "docs/cases/WEBVIEW_GESTURES.md" },
+      { title: "02 iOS Live Activity", path: "docs/cases/LIVE_ACTIVITY.md" },
+      { title: "03 좋아요·삭제의 낙관적 업데이트", path: "docs/cases/OPTIMISTIC_LIKE.md" },
+      { title: "04 커뮤니티 SSR과 Hydration", path: "docs/cases/COMMUNITY_SSR.md" },
+      { title: "04 커뮤니티 공통 화면 구성", path: "docs/cases/APP_SHELL.md" },
+      { title: "05 시각화 모듈 분리", path: "docs/cases/VISUALIZATION.md" },
+    ],
+  },
+  {
+    title: "추가 사례 문서",
+    links: [
+      { title: "실패한 화면 영역만 다시 시도", path: "docs/cases/ASYNC_BOUNDARY.md" },
+    ],
+  },
+  {
+    title: "프로젝트·코드·자산 안내",
+    links: [
+      { title: "프로젝트 README", path: "README.md" },
+      { title: "원본 코드 수록 범위", path: "docs/SOURCE_MAP.md" },
+      { title: "네이티브 코드 안내", path: "native/README.md" },
+      { title: "스토어 배지 출처", path: "public/badges/README.md" },
+      { title: "Lottie WASM·라이선스", path: "public/wasm/README.md" },
+    ],
   },
 ];
 
@@ -106,7 +138,10 @@ export default function HomePage() {
       <section aria-labelledby="portfolio-cases-title">
         <h2 id="portfolio-cases-title">포트폴리오 주요 사례</h2>
         <p className="intro">
-          포트폴리오의 링크핏 사례 순서대로 화면과 구현을 확인합니다.
+          포트폴리오의 링크핏 사례 순서대로 화면과 구현을 확인합니다.{" "}
+          <a className="font-semibold text-sky-700 hover:underline" href="#showcase-documents">
+            문서 모아보기 ↓
+          </a>
         </p>
         <div className="case-grid">
           {cases.map((item) => (
@@ -154,6 +189,34 @@ export default function HomePage() {
           토큰 갱신 요청 조정과 useFunnel은 README의 추가 사례에서 코드를 확인할
           수 있습니다.
         </p>
+      </section>
+      <section
+        id="showcase-documents"
+        aria-labelledby="showcase-documents-title"
+        className="mt-6 scroll-mt-20"
+      >
+        <h2 id="showcase-documents-title">문서 모아보기</h2>
+        <p className="intro">GitHub에서 구현 흐름, 관련 코드와 테스트를 읽을 수 있습니다.</p>
+        <div className="case-grid">
+          {documentGroups.map((group) => (
+            <div className="card" key={group.title}>
+              <h3 className="mb-3 text-base font-bold">{group.title}</h3>
+              <ul className="space-y-2 text-sm">
+                {group.links.map((doc) => (
+                  <li key={doc.path}>
+                    <a
+                      className="inline-flex items-center gap-1 text-sky-700 hover:underline"
+                      href={`${REPOSITORY_DOCS_URL}/${doc.path}`}
+                    >
+                      {doc.title}
+                      <ArrowUpRight size={14} className="shrink-0" aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       </section>
     </>
   );
