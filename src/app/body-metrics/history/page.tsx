@@ -267,7 +267,7 @@ export default function BodyMetricsHistoryPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 pb-32">
-      <Header title="전체 신체 기록" showBackButton backUrl="/login" />
+      <Header title="전체 신체 기록" showBackButton backUrl="/optimistic-update" />
 
       <main className="px-5 pt-4 flex flex-col gap-6">
         <p className="rounded-2xl bg-sky-50 p-4 text-sm leading-relaxed text-slate-700">

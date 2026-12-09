@@ -75,18 +75,6 @@ export default function LoginPage() {
         </p>
       </section>
 
-      <section aria-labelledby="body-metrics-demo-title">
-        <h2 id="body-metrics-demo-title">신체 기록 삭제 예제</h2>
-        <p className="text-sm text-slate-600">
-          일반 회원 A의 가상 기록으로 삭제 선반영과 실패 후 복원을 확인합니다.
-        </p>
-        <div className="toolbar">
-          <a className="button secondary" href="/demo/login?user=alice&amp;example=body-metrics">
-            일반 회원 A로 신체 기록 열기
-          </a>
-        </div>
-      </section>
-
       <section aria-labelledby="login-errors-title">
         <h2 id="login-errors-title" className="text-base font-bold">추가 확인: 접속할 수 없는 경우</h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-600">프로필 미완성은 온보딩으로, 인증 만료는 로그인으로 이동합니다. 백엔드 장애는 오류 안내를 표시합니다.</p>
