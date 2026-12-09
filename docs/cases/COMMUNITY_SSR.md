@@ -11,6 +11,10 @@
 5. [원본 쿼리](../../src/entities/community/api/queries.ts) · [공유 키](../../src/entities/community/api/queryKeys.ts): 서버·클라이언트가 같은 키와 30초 staleTime 사용.
 6. [서버 HTTP](../../src/shared/api/server.ts): 개인화 HTTP no-store·토큰 헤더·타임아웃.
 
+## 초기 데이터와 공통 화면의 역할 구분
+
+SSR 페이지는 인증과 첫 게시글·댓글 데이터를 준비하고, CommunitySession은 사용자 정보와 사용자별 클라이언트 캐시를 연결합니다. AppShell은 `/community`·`/community/[id]`에서 본문을 감싸는 공통 UI로, 역할별 하단 메뉴·매칭 모달·운동 복귀 버튼을 배치합니다. [공통 화면 구성과 확인 방법](APP_SHELL.md)을 참고합니다.
+
 ## 직접 확인
 
 `/login`에서 가상 A·B 사용자로 접속합니다. 초기 목록과 상세·댓글은 서버 HTML에 포함되므로, 브라우저에서 같은 최초 조회를 반복하지 않습니다. 목록 하단으로 스크롤하면 다음 페이지를 조회하고, 탭을 바꾸면 카테고리별 키로 조회합니다.

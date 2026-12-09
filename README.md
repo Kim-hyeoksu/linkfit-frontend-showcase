@@ -17,7 +17,7 @@
 | **드래그·웹뷰 상호작용** | [PlanClient 내부 ReorderableExerciseItem](src/widgets/plan/ui/PlanClient.tsx) → [원본 ExerciseCard](src/entities/exercise/ui/ExerciseCard.tsx) → [웹뷰 브리지](src/shared/utils/webview-bridge.ts) → [네이티브 App](native/App.tsx) | [브리지 테스트](tests/webview-bridge.test.ts) · [설명](docs/cases/WEBVIEW_GESTURES.md) |
 | **iOS Live Activity 양방향 연동** | [운동 훅](src/widgets/plan/model/useSessionLogic.ts) → [RN 수신](native/App.tsx) → [Swift 모듈](native/ios/FirstProject/LiveActivityManager.swift) → [위젯](native/ios/WorkoutWidget/WorkoutWidgetLiveActivity.swift) → [웹 액션 수신](src/features/session/ui/SessionInitializer.tsx) | [래퍼 테스트](tests/live-activity.test.ts) · [설명·검증 범위](docs/cases/LIVE_ACTIVITY.md) |
 | **커뮤니티 SSR·좋아요 낙관적 업데이트** | [목록 페이지](src/app/community/page.tsx) · [상세 페이지](src/app/community/[id]/page.tsx) → [서버 조회](src/entities/community/api/getPostDetail.server.ts) → [원본 쿼리](src/entities/community/api/queries.ts) | [병렬 로더 테스트](tests/community-detail-server.test.ts) · [캐시 테스트](tests/community-detail.test.tsx) · [설명](docs/cases/COMMUNITY_SSR.md) |
-| **원본 공통 셸** | [CommunitySession](src/features/auth/ui/CommunitySession.tsx) → [AppShell](src/widgets/app-shell/ui/AppShell.tsx) → [ActiveSessionFAB](src/widgets/floating/ActiveSessionFAB.tsx) | [셸 테스트](tests/community-session.test.tsx) · [설명](docs/cases/APP_SHELL.md) |
+| **커뮤니티 목록·상세의 공통 UI·사용자 캐시 경계** | [CommunitySession](src/features/auth/ui/CommunitySession.tsx) → [AppShell](src/widgets/app-shell/ui/AppShell.tsx) → [ActiveSessionFAB](src/widgets/floating/ActiveSessionFAB.tsx) | [셸 테스트](tests/community-session.test.tsx) · [설명](docs/cases/APP_SHELL.md) |
 | **시각화 모듈 분리** | [원본 상세의 dynamic import](src/app/exercises/history/[exerciseId]/page.tsx) → [차트](src/widgets/exercise/ui/ExerciseHistoryChart.tsx) · [완료 페이지](src/app/workout/sessions/[sessionId]/complete/page.tsx) → [히트맵](src/widgets/exercise/ui/MuscleHeatmap.tsx) · [Lottie](src/shared/ui/LottiePlayer.tsx) | [설명](docs/cases/VISUALIZATION.md) |
 | **위젯 오류 복구** | [AsyncBoundary](src/shared/ui/AsyncBoundary.tsx) → [사용 화면](src/app/async-boundary/page.tsx) | [테스트](tests/async-boundary.test.tsx) |
 
@@ -39,13 +39,23 @@ npm run dev
 | `/` | 앱·웹 링크, 사례 선택, ‘가상 서버 설정’에서 세션 저장 실패 켜기·끄기 |
 | `/workout/plans/101` | 원본 화면의 운동 시작 → 입력·완료·세트 추가/삭제 → 새로고침 → 운동 종료·기록 저장 |
 | 같은 운동 화면의 수정 모드 | 운동 추가·필터·운동 생성·기본값 변경·드래그 순서 변경·수정 저장 |
-| `/login` → `/community` → 게시글 | 가상 A·B 로그인, SSR·무한 스크롤·좋아요·댓글·답글·삭제 |
+| `/login` → `/community` → 게시글 | 일반 회원 A·트레이너 B 로그인, SSR·역할별 메뉴·무한 스크롤·좋아요·댓글·답글·삭제 |
 | `/visualization` → `/exercises/history/1` | 원본 운동 기록 화면의 차트·줌·정렬·설정 확인 |
 | `/exercises/history` | 원본 운동 목록에서 선택. 3번 운동은 빈 기록 상태 |
 | `/workout/sessions/900/complete` | 가상 완료 기록의 근육 히트맵. Lottie는 실제 운동 종료 흐름에서 확인 |
 | `/async-boundary` | 첫 요청 실패 후 위젯 재시도 |
 
 이전 `/sessions`·`/gestures` 주소는 원본 운동 화면으로 이동합니다. 실제 운동 기록과 드래그는 같은 원본 화면에 있습니다.
+
+### 커뮤니티에서 확인하는 역할별 동작
+
+`/login`에서 일반 회원 A 또는 트레이너 B를 선택합니다. A·B별 가상 게시글은 서버 데이터 격리를 구분하기 위한 예시입니다. B에는 회원관리 메뉴가 표시되며, 로그인 페이지의 ‘트레이너 매칭 모달 예제’에서 수락·회원 정보 저장·거절을 확인할 수 있습니다. `/workout/plans/101`에서 운동을 시작하고 커뮤니티로 이동하면 RUNNING 버튼으로 진행 중인 운동에 복귀합니다.
+
+- SSR 페이지는 서버에서 인증과 첫 데이터를 준비합니다.
+- CommunitySession은 전달받은 사용자 정보를 클라이언트 상태에 연결하고 사용자별 캐시를 관리합니다.
+- AppShell은 커뮤니티 목록·상세에서 게시글·댓글 영역을 감싸고 하단 메뉴·매칭 모달·운동 복귀 UI를 배치합니다.
+
+최초 진입에서 `/api/users/me` 추가 호출을 억제하는 것은 사용자 정보 재사용의 결과입니다. A·B 버튼은 페이지 전체를 이동하므로 같은 화면에서의 계정 전환 시 캐시 정리는 별도 테스트로 확인합니다. [구조·확인 순서·수록 범위](docs/cases/APP_SHELL.md).
 
 ### 좋아요 선반영·실패 복원
 
