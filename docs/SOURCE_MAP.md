@@ -51,3 +51,7 @@
 ## Live Activity 네이티브 경로
 
 native/App.tsx에 더해 RN 래퍼, Swift 모듈·Objective-C 노출 선언, 활성 WorkoutAttributes, AppDelegate, 실제 WidgetBundle·Live Activity 위젯을 원본 그대로 수록했습니다. 전체 목록과 미수록 의존성은 [native/README](../native/README.md), 경로·타입 단위·기기 검증 한계는 [Live Activity 설명](cases/LIVE_ACTIVITY.md)에 정리했습니다. root 웹 런타임에 네이티브 모킹은 추가하지 않습니다. 테스트에서만 react-native를 경계 모킹하고 원본 래퍼를 직접 호출합니다.
+
+## 신체 기록 삭제
+
+목록·기간 필터·차트·스와이프 삭제와 확인 UI는 운영 신체 기록 화면에서 가져왔습니다. 쇼케이스에서는 헤더 돌아가기 목적지를 로그인으로 지정하고, 기록 추가 버튼을 빼고 가상 응답 안내를 추가했습니다. 차트와 조회·삭제 API 함수는 원본 파일을 사용합니다. 삭제 훅에서는 원본 API의 `false` 결과를 예외로 바꿔 실패 시 스냅샷 복원이 실행되도록 조정했습니다. API는 사용자별 메모리 가상 데이터에 연결합니다. [실행·테스트 안내](cases/OPTIMISTIC_LIKE.md).

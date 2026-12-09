@@ -4,7 +4,14 @@ import { acceptMatching } from "./acceptMatching";
 import { rejectMatching } from "./rejectMatching";
 import { updateTraineeMatchingInfo } from "./updateTraineeMatchingInfo";
 
+import { getBodyMetrics } from "./getBodyMetrics";
+import { getLatestBodyMetric } from "./getLatestBodyMetric";
+import { deleteBodyMetric } from "./deleteBodyMetric";
+import type { BodyMetric } from "../model/types";
+
 export const USER_QUERY_KEYS = {
+  bodyMetrics: () => ["user", "body-metrics"] as const,
+  latestBodyMetric: () => ["user", "body-metrics", "latest"] as const,
   me: () => ["user", "me"] as const,
   trainers: () => ["user", "trainers"] as const,
   trainees: () => ["user", "trainees"] as const,
@@ -73,6 +80,74 @@ export const useUpdateTraineeMatchingInfo = () => {
       queryClient.invalidateQueries({ queryKey: USER_QUERY_KEYS.trainees() });
       queryClient.invalidateQueries({
         queryKey: USER_QUERY_KEYS.traineeProfile(variables.traineeId),
+      });
+    },
+  });
+};
+
+export const useGetBodyMetrics = () => {
+  return useQuery({
+    queryKey: USER_QUERY_KEYS.bodyMetrics(),
+    queryFn: getBodyMetrics,
+    staleTime: 24 * 60 * 60 * 1000, // 24시간 (사용자 입력 전까지 변동 없음)
+    gcTime: 2 * 60 * 60 * 1000, // 48시간 유지
+  });
+};
+
+export const useGetLatestBodyMetric = () => {
+  return useQuery({
+    queryKey: USER_QUERY_KEYS.latestBodyMetric(),
+    queryFn: getLatestBodyMetric,
+    staleTime: 24 * 60 * 60 * 1000, // 24시간 (사용자 입력 전까지 변동 없음)
+    gcTime: 2 * 60 * 60 * 1000, // 48시간 유지
+  });
+};
+
+export const useDeleteBodyMetric = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (metricId: number) => {
+      const deleted = await deleteBodyMetric(metricId);
+      if (!deleted) throw new Error("신체 기록 삭제에 실패했습니다.");
+      return deleted;
+    },
+    onMutate: async (deletedMetricId: number) => {
+      await queryClient.cancelQueries({
+        queryKey: USER_QUERY_KEYS.bodyMetrics(),
+      });
+
+      const previousMetrics = queryClient.getQueryData<BodyMetric[]>(
+        USER_QUERY_KEYS.bodyMetrics(),
+      );
+
+      queryClient.setQueryData<BodyMetric[]>(
+        USER_QUERY_KEYS.bodyMetrics(),
+        (old) => (old ? old.filter((m) => m.id !== deletedMetricId) : []),
+      );
+
+      return { previousMetrics };
+    },
+    onError: (_err, _deletedId, context) => {
+      if (context?.previousMetrics) {
+        queryClient.setQueryData(
+          USER_QUERY_KEYS.bodyMetrics(),
+          context.previousMetrics,
+        );
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({
+        queryKey: USER_QUERY_KEYS.bodyMetrics(),
+        refetchType: "all",
+      });
+      queryClient.invalidateQueries({
+        queryKey: USER_QUERY_KEYS.latestBodyMetric(),
+        refetchType: "all",
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["dashboard", "summary"],
+        refetchType: "all",
       });
     },
   });

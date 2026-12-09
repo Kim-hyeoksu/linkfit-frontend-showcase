@@ -20,3 +20,22 @@ export interface MatchingResponse {
   remainingSessions?: number;
   createdAt: string;
 }
+
+export type ActivityLevel =
+  | "SEDENTARY"
+  | "LIGHTLY_ACTIVE"
+  | "MODERATELY_ACTIVE"
+  | "VERY_ACTIVE"
+  | "EXTRA_ACTIVE";
+
+export interface BodyMetric {
+  id: number;
+  measuredDate: string;
+  height: number;
+  weight: number;
+  skeletalMuscleMass: number;
+  bodyFatPercentage: number;
+  bmr?: number;
+  tdee?: number;
+  activityLevel: ActivityLevel;
+}

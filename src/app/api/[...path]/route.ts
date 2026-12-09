@@ -5,7 +5,10 @@ async function forward(request: NextRequest) {
   const backend = process.env.API_SERVER_URL;
   const workout = /^(?:\/api\/plans\/[1-9]\d*|\/api\/exercises(?:\/[1-9]\d*(?:\/(?:history|preferences))?)?|\/api\/sessions(?:\/(?:sync|[1-9]\d*))?|\/api\/showcase\/(?:controls|reset|community-controls))$/.test(pathname);
   const community = /^\/api\/posts(?:\/[1-9]\d*(?:\/(?:likes|comments)(?:\/[1-9]\d*(?:\/replies)?)?)?)?$/.test(pathname);
+  const bodyMetrics = "/api/users/me/body-metrics";
   const allowed =
+    (request.method === "GET" && [bodyMetrics, bodyMetrics + "/latest"].includes(pathname)) ||
+    (request.method === "DELETE" && /^\/api\/users\/me\/body-metrics\/[1-9]\d*$/.test(pathname)) ||
     (community && ["GET", "POST", "DELETE"].includes(request.method)) ||
     (workout && ["GET", "POST", "PUT", "PATCH", "DELETE"].includes(request.method)) ||
     (request.method === "GET" && (pathname === "/api/users/me" || pathname === "/api/posts" || /^\/api\/posts\/[1-9]\d*(?:\/comments)?$/.test(pathname))) ||

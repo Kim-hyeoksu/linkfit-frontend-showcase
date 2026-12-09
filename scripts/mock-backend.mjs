@@ -1,5 +1,6 @@
 import { createCommunityBackend } from "./community-backend.mjs";
 import { createWorkoutBackend } from "./workout-backend.mjs";
+import { createBodyMetricsBackend } from "./body-metrics-backend.mjs";
 import { createServer } from "node:http";
 
 const userIds = { alice: 1, bob: 2, incomplete: 3, outage: 4 };
@@ -8,6 +9,7 @@ export async function startMockBackend() {
   const requests = [];
   const workout = createWorkoutBackend();
   const community = createCommunityBackend();
+  const bodyMetrics = createBodyMetricsBackend();
   const matchings = new Map();
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, "http://localhost");
@@ -30,6 +32,7 @@ export async function startMockBackend() {
     }
     const name = request.headers.authorization?.match(/^Bearer demo-access-(\w+)$/)?.[1];
     if (!name || !(name in userIds)) return send(401, { message: "인증 필요" });
+    if (await bodyMetrics(request, url, send, name)) return;
     if (url.pathname === "/api/users/me") {
       return send(200, {
         userType: name === "bob" ? "TRAINER" : "TRAINEE",

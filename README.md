@@ -10,17 +10,17 @@
 
 ## 포트폴리오 주요 사례
 
-홈의 주요 카드 01~05는 포트폴리오의 링크핏 사례 순서와 같습니다. 02의 제스처·Live Activity는 같은 연동 사례이며, 03의 낙관적 업데이트와 04의 SSR은 같은 커뮤니티 화면의 서로 다른 동작입니다.
+홈의 주요 카드 01~05는 포트폴리오의 링크핏 사례 순서와 같습니다. 02의 제스처·Live Activity는 같은 연동 사례이며, 03의 좋아요와 04의 SSR은 같은 커뮤니티 화면에서 확인합니다. 03의 삭제는 운동 목록과 신체 기록 화면에서 확인합니다.
 
 | 순서·사례 | 읽기 순서 | 확인 자료 |
 | --- | --- | --- |
 | **01 운동 기록의 로컬 저장·복원과 일괄 동기화** | [PlanClient](src/widgets/plan/ui/PlanClient.tsx) → [useSessionLogic](src/widgets/plan/model/useSessionLogic.ts) → [로컬 저장](src/entities/session/model/localSessionStorage.ts) → [동기화 API](src/features/session-control/api/syncSession.ts) · [실패 큐](src/entities/session/model/syncQueue.ts) | [훅 테스트](tests/session-workflow.test.tsx) · [전송 테스트](tests/session-sync-request.test.ts) · [큐 테스트](tests/sync-queue.test.ts) · [설명](docs/cases/SESSION_SYNC.md) |
 | **02 웹뷰 상호작용과 상태 연동** | [PlanClient의 드래그](src/widgets/plan/ui/PlanClient.tsx) · [ExerciseCard](src/entities/exercise/ui/ExerciseCard.tsx) → [브리지](src/shared/utils/webview-bridge.ts) → [RN 수신](native/App.tsx) → [Swift 모듈](native/ios/FirstProject/LiveActivityManager.swift) · [위젯](native/ios/WorkoutWidget/WorkoutWidgetLiveActivity.swift) | [브리지 테스트](tests/webview-bridge.test.ts) · [RN 래퍼 테스트](tests/live-activity.test.ts) · [제스처 설명](docs/cases/WEBVIEW_GESTURES.md) · [Live Activity 설명](docs/cases/LIVE_ACTIVITY.md) |
-| **03 좋아요·삭제의 낙관적 업데이트** | [좋아요 훅](src/entities/community/api/queries.ts) · [운동 삭제 훅](src/entities/exercise/api/queries.ts) | [좋아요 테스트](tests/optimistic-update.test.tsx) · [삭제 테스트](tests/exercise-delete.test.tsx) · [설명](docs/cases/OPTIMISTIC_LIKE.md) |
+| **03 좋아요·삭제의 낙관적 업데이트** | [좋아요 훅](src/entities/community/api/queries.ts) · [운동 삭제 훅](src/entities/exercise/api/queries.ts) · [신체 기록 화면](src/app/body-metrics/history/page.tsx) · [신체 기록 훅](src/entities/user/api/queries.ts) | [좋아요 테스트](tests/optimistic-update.test.tsx) · [운동 삭제 테스트](tests/exercise-delete.test.tsx) · [신체 기록 삭제 테스트](tests/body-metric-delete.test.tsx) · [설명](docs/cases/OPTIMISTIC_LIKE.md) |
 | **04 커뮤니티 목록·상세 SSR과 Hydration** | [목록 페이지](src/app/community/page.tsx) · [상세 페이지](src/app/community/[id]/page.tsx) → [서버 조회](src/entities/community/api/getPostDetail.server.ts) → [CommunitySession](src/features/auth/ui/CommunitySession.tsx) · [AppShell](src/widgets/app-shell/ui/AppShell.tsx) | [서버 테스트](tests/community-detail-server.test.ts) · [캐시 테스트](tests/community-detail.test.tsx) · [SSR 설명](docs/cases/COMMUNITY_SSR.md) · [공통 UI 설명](docs/cases/APP_SHELL.md) |
 | **05 시각화 모듈 분리와 초기 리소스 개선** | [원본 상세의 dynamic import](src/app/exercises/history/[exerciseId]/page.tsx) → [차트](src/widgets/exercise/ui/ExerciseHistoryChart.tsx) · [완료 페이지](src/app/workout/sessions/[sessionId]/complete/page.tsx) → [히트맵](src/widgets/exercise/ui/MuscleHeatmap.tsx) · [Lottie](src/shared/ui/LottiePlayer.tsx) | [설명](docs/cases/VISUALIZATION.md) |
 
-실행 없이 설명 → 화면·훅 → 테스트 순서로 읽어도 됩니다. 03의 신체 기록 삭제는 현재 미수록이며 후속 단계에서 연결합니다. 성능 수치의 측정 자료는 포트폴리오에 연결된 기술 블로그를 참고합니다.
+실행 없이 설명 → 화면·훅 → 테스트 순서로 읽어도 됩니다. 성능 수치의 측정 자료는 포트폴리오에 연결된 기술 블로그를 참고합니다.
 
 ## 추가 사례
 
@@ -54,6 +54,7 @@ npm run dev
 | `/visualization` → `/exercises/history/1` | 원본 운동 기록 화면의 차트·줌·정렬·설정 확인 |
 | `/exercises/history` | 원본 운동 목록에서 선택. 3번 운동은 빈 기록 상태 |
 | `/workout/sessions/900/complete` | 가상 완료 기록의 근육 히트맵. Lottie는 실제 운동 종료 흐름에서 확인 |
+| `/login` → 신체 기록 삭제 예제 | 기록을 왼쪽으로 밀어 삭제. 2026-01-08 기록으로 실패 후 복원 확인 |
 | `/async-boundary` | 추가 사례: 첫 요청 실패 후 해당 데이터 영역만 재시도 |
 
 이전 `/sessions`·`/gestures` 주소는 원본 운동 화면으로 이동합니다. 실제 운동 기록과 드래그는 같은 원본 화면에 있습니다.
