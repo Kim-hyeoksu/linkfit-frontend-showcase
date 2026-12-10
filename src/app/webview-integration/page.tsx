@@ -23,9 +23,11 @@ export default function WebViewIntegrationPage() {
               의도치 않게 펼쳐지지 않는지 확인하세요.
             </li>
             <li>
-              <strong>앱에서 확인</strong> — 웹의 드래그 시작·종료 메시지에 따라
-              앱 스크롤과 당겨서 새로고침이 어떻게 제어되는지 확인합니다.
-              모달이나 바텀시트를 열고 닫을 때도 동작을 비교해 보세요.
+              <strong>Android 구현은 제스처 블로그에서 확인</strong> — 드래그
+              시작 메시지가 도착하기 전에 새로고침 제스처가 시작될 수 있어,
+              Android의 <code>ACTION_DOWN</code>에서 드래그 핸들 위의 첫 터치를
+              감지해 당겨서 새로고침을 막는 과정을 설명합니다. 이 처리는
+              쇼케이스 실행 범위 밖이며, Android 앱에서 확인할 수 있습니다.
             </li>
           </ul>
           <Link className="action" href="/workout/plans/101">카드 드래그 체험 →</Link>
