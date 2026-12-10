@@ -7,6 +7,9 @@ import { REPOSITORY_DOCS_URL } from "@/shared/config/repositoryLinks";
 const cases = [
   {
     number: "01",
+    documents: [
+      { title: "운동 기록 저장·복원·동기화", path: "docs/cases/SESSION_SYNC.md" },
+    ],
     blogHref: null,
     title: "운동 기록의 로컬 저장·복원과 일괄 동기화",
     href: "/workout/plans/101",
@@ -14,6 +17,10 @@ const cases = [
   },
   {
     number: "02",
+    documents: [
+      { title: "웹뷰 제스처", path: "docs/cases/WEBVIEW_GESTURES.md" },
+      { title: "iOS Live Activity", path: "docs/cases/LIVE_ACTIVITY.md" },
+    ],
     blogHref: "https://example.com/linkfit/webview-live-activity",
     title: "웹뷰 상호작용과 상태 연동",
     href: "/webview-integration",
@@ -21,6 +28,9 @@ const cases = [
   },
   {
     number: "03",
+    documents: [
+      { title: "좋아요·삭제의 낙관적 업데이트", path: "docs/cases/OPTIMISTIC_LIKE.md" },
+    ],
     blogHref: "https://example.com/linkfit/optimistic-update",
     title: "좋아요·삭제의 낙관적 업데이트",
     href: "/optimistic-update",
@@ -28,6 +38,10 @@ const cases = [
   },
   {
     number: "04",
+    documents: [
+      { title: "커뮤니티 SSR과 Hydration", path: "docs/cases/COMMUNITY_SSR.md" },
+      { title: "커뮤니티 공통 화면 구성", path: "docs/cases/APP_SHELL.md" },
+    ],
     blogHref: "https://example.com/linkfit/community-ssr",
     title: "커뮤니티 목록·상세 SSR과 Hydration",
     href: "/login",
@@ -35,6 +49,9 @@ const cases = [
   },
   {
     number: "05",
+    documents: [
+      { title: "시각화 모듈 분리", path: "docs/cases/VISUALIZATION.md" },
+    ],
     blogHref: "https://example.com/linkfit/visualization",
     title: "시각화 모듈 분리와 초기 리소스 개선",
     href: "/visualization",
@@ -42,24 +59,21 @@ const cases = [
   },
 ];
 
+const asyncBoundaryDocument = {
+  title: "실패한 화면 영역만 다시 시도",
+  path: "docs/cases/ASYNC_BOUNDARY.md",
+};
+
 const documentGroups = [
   {
     title: "포트폴리오 사례 문서",
-    links: [
-      { title: "01 운동 기록 저장·복원·동기화", path: "docs/cases/SESSION_SYNC.md" },
-      { title: "02 웹뷰 제스처", path: "docs/cases/WEBVIEW_GESTURES.md" },
-      { title: "02 iOS Live Activity", path: "docs/cases/LIVE_ACTIVITY.md" },
-      { title: "03 좋아요·삭제의 낙관적 업데이트", path: "docs/cases/OPTIMISTIC_LIKE.md" },
-      { title: "04 커뮤니티 SSR과 Hydration", path: "docs/cases/COMMUNITY_SSR.md" },
-      { title: "04 커뮤니티 공통 화면 구성", path: "docs/cases/APP_SHELL.md" },
-      { title: "05 시각화 모듈 분리", path: "docs/cases/VISUALIZATION.md" },
-    ],
+    links: cases.flatMap(({ number, documents }) =>
+      documents.map((doc) => ({ ...doc, title: `${number} ${doc.title}` })),
+    ),
   },
   {
     title: "추가 사례 문서",
-    links: [
-      { title: "실패한 화면 영역만 다시 시도", path: "docs/cases/ASYNC_BOUNDARY.md" },
-    ],
+    links: [asyncBoundaryDocument],
   },
   {
     title: "프로젝트·코드·자산 안내",
@@ -166,6 +180,19 @@ export default function HomePage() {
                   </a>
                 )}
               </div>
+              <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                {item.documents.map((doc) => (
+                  <li key={doc.path}>
+                    <a
+                      className="inline-flex items-center gap-1 text-slate-700 hover:underline"
+                      href={`${REPOSITORY_DOCS_URL}/${doc.path}`}
+                    >
+                      {doc.title} 문서
+                      <ArrowUpRight size={14} className="shrink-0" aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </article>
           ))}
         </div>
@@ -176,15 +203,26 @@ export default function HomePage() {
         <p className="intro">
           포트폴리오의 주요 5개 사례 외에 살펴볼 수 있는 공통 구현입니다.
         </p>
-        <Link className="card" href="/async-boundary">
+        <article className="card">
           <h3 className="my-3 text-lg font-bold">실패한 위젯만 다시 시도</h3>
           <p>
             페이지 안의 데이터 표시 영역마다 로딩·오류 경계를 나누고, 다른
             영역은 유지한 채 실패한 영역을 재시도합니다. 여기서 위젯은 iOS Live
             Activity와 다른 웹 화면 구성 요소입니다.
           </p>
-          <span className="action">추가 예제 열기 →</span>
-        </Link>
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            <Link className="font-medium text-sky-700 hover:underline" href="/async-boundary">
+              추가 예제 열기 <span aria-hidden="true">→</span>
+            </Link>
+            <a
+              className="inline-flex items-center gap-1 text-slate-700 hover:underline"
+              href={`${REPOSITORY_DOCS_URL}/${asyncBoundaryDocument.path}`}
+            >
+              오류 복구 문서
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </a>
+          </div>
+        </article>
         <p className="note">
           토큰 갱신 요청 조정과 useFunnel은 README의 추가 사례에서 코드를 확인할
           수 있습니다.

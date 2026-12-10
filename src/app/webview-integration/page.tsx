@@ -2,6 +2,9 @@ import Link from "next/link";
 import { SERVICE_LINKS } from "@/shared/config/serviceLinks";
 import { REPOSITORY_DOCS_URL } from "@/shared/config/repositoryLinks";
 
+const bridgeArticleUrl =
+  "https://velog.io/@rlagurtn1/%EC%82%AC%EC%A7%84-%ED%95%98%EB%82%98-%EA%B3%A8%EB%9D%BC%EB%8B%AC%EB%9D%BC-%ED%96%88%EC%9D%84-%EB%BF%90%EC%9D%B8%EB%8D%B0...-%EC%9B%B9%EB%B7%B0%EC%99%80-React-Native-%EC%82%AC%EC%9D%B4%EC%97%90%EC%84%9C-%EA%B3%A0%ED%86%B5%EB%B0%9B%EB%8B%A4-%ED%86%A0%EC%8A%A4%EC%8B%9D-%EB%B8%8C%EB%A6%BF%EC%A7%80-%EB%A7%8C%EB%93%A0-%EC%8D%B0";
+
 export default function WebViewIntegrationPage() {
   return (
     <>
@@ -51,6 +54,18 @@ export default function WebViewIntegrationPage() {
           </a>
         </section>
       </div>
+      <section className="card mt-4" aria-labelledby="bridge-article-title">
+        <h2 id="bridge-article-title">관련 글 · 공통 WebView 브리지 설계</h2>
+        <p className="leading-relaxed">
+          사진 선택을 계기로 웹과 React Native 사이의 요청과 응답을 연결한 글입니다.
+          요청 ID로 응답을 찾고, 타임아웃으로 응답 없는 요청의 대기를 끝내는 과정을 다룹니다.
+          사진 선택은 글에서 설명하는 사례입니다. 이 쇼케이스의 브라우저 체험은 운동 카드 드래그입니다.
+        </p>
+        <a className="action" href={bridgeArticleUrl} target="_blank" rel="noopener noreferrer">
+          기술 블로그에서 읽기 <span aria-hidden="true">↗</span>
+          <span className="sr-only"> (새 탭)</span>
+        </a>
+      </section>
     </>
   );
 }
