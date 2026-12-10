@@ -1,3 +1,4 @@
+import { CASE_BLOG_LINKS } from "@/shared/config/caseBlogLinks";
 import Link from "next/link";
 import { SERVICE_LINKS } from "@/shared/config/serviceLinks";
 import { REPOSITORY_DOCS_URL } from "@/shared/config/repositoryLinks";
@@ -31,6 +32,15 @@ export default function WebViewIntegrationPage() {
             </li>
           </ul>
           <Link className="action" href="/workout/plans/101">카드 드래그 체험 →</Link>
+          <a
+            className="mt-4 flex w-fit text-sm font-semibold text-sky-700 hover:underline"
+            href={CASE_BLOG_LINKS.webviewGestures}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            웹뷰 제스처 블로그 읽기 <span aria-hidden="true">↗</span>
+            <span className="sr-only"> (새 탭)</span>
+          </a>
           <a className="action" href={`${REPOSITORY_DOCS_URL}/docs/cases/WEBVIEW_GESTURES.md`}>
             제스처 코드·검증 문서 →
           </a>
@@ -63,7 +73,12 @@ export default function WebViewIntegrationPage() {
           요청 ID로 응답을 찾고, 타임아웃으로 응답 없는 요청의 대기를 끝내는 과정을 다룹니다.
           사진 선택은 글에서 설명하는 사례입니다. 이 쇼케이스의 브라우저 체험은 운동 카드 드래그입니다.
         </p>
-        <a className="action" href={bridgeArticleUrl} target="_blank" rel="noopener noreferrer">
+        <a
+          className="mt-4 inline-flex text-sm font-semibold text-sky-700 hover:underline"
+          href={bridgeArticleUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           기술 블로그에서 읽기 <span aria-hidden="true">↗</span>
           <span className="sr-only"> (새 탭)</span>
         </a>

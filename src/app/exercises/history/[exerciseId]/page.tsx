@@ -1,5 +1,6 @@
 "use client";
 
+import { CASE_BLOG_LINKS } from "@/shared/config/caseBlogLinks";
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
@@ -323,6 +324,17 @@ export default function ExerciseHistoryDetailPage() {
       </Header>
 
       <main className="px-5 pt-4 flex flex-col gap-6">
+        {exerciseId === "1" && (
+          <a
+            className="inline-flex text-sm font-semibold text-sky-700 hover:underline"
+            href={CASE_BLOG_LINKS.visualization}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            시각화 성능 개선 블로그 읽기 <span aria-hidden="true">↗</span>
+            <span className="sr-only"> (새 탭)</span>
+          </a>
+        )}
         {/* 운동 이미지 애니메이션 */}
         {!isLoading && exercise?.imagePath && (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden relative aspect-[4/3] w-full">

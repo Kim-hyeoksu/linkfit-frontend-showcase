@@ -1,3 +1,4 @@
+import { CASE_BLOG_LINKS } from "@/shared/config/caseBlogLinks";
 import Link from "next/link";
 
 const examples = [
@@ -29,6 +30,15 @@ export default function OptimisticUpdatePage() {
         서버 응답을 기다리는 동안 먼저 화면을 바꾸고, 요청이 실패하면 이전 상태로
         되돌리는 동작을 살펴보세요.
       </p>
+      <a
+        className="mb-4 inline-flex text-sm font-semibold text-sky-700 hover:underline"
+        href={CASE_BLOG_LINKS.optimisticUpdate}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        낙관적 업데이트 블로그 읽기 <span aria-hidden="true">↗</span>
+        <span className="sr-only"> (새 탭)</span>
+      </a>
       <div className="case-grid">
         {examples.map((example) => (
           <section className="card" key={example.href}>

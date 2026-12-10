@@ -1,3 +1,4 @@
+import { CASE_BLOG_LINKS } from "@/shared/config/caseBlogLinks";
 export default function LoginPage() {
   return (
     <div className="space-y-6">
@@ -8,6 +9,15 @@ export default function LoginPage() {
           실제 계정 없이 가상 사용자로 접속합니다. 로그인 후 커뮤니티에서
           사용자별 초기 데이터와 역할에 따른 공통 화면을 확인할 수 있습니다.
         </p>
+        <a
+          className="inline-flex text-sm font-semibold text-sky-700 hover:underline"
+          href={CASE_BLOG_LINKS.communitySsr}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          커뮤니티 SSR 블로그 읽기 <span aria-hidden="true">↗</span>
+          <span className="sr-only"> (새 탭)</span>
+        </a>
       </header>
 
       <section aria-labelledby="login-users-title">
